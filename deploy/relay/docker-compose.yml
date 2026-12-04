@@ -1,0 +1,34 @@
+# TelRem-Relay auf einem kleinen Server mit öffentlicher Adresse (VPS).
+# Caddy holt automatisch ein TLS-Zertifikat und reicht alles an das Relay weiter.
+#
+#   1. DNS: telefon.example.com -> IP dieses Servers
+#   2. cp .env.example .env   und Werte eintragen
+#   3. docker compose up -d
+#
+# Beim Controller (im Büro, ohne Portfreigabe) dieselben Werte setzen:
+#   Relay__Url=https://telefon.example.com
+#   Relay__Key=<derselbe Schlüssel>
+
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: src/TelRem.Relay/Dockerfile
+    restart: unless-stopped
+    environment:
+      Relay__Key: ${RELAY_KEY:?RELAY_KEY in .env setzen (mindestens 32 Zeichen)}
+      # Nur Caddy ist von außen erreichbar – seinen Angaben zur Client-Adresse darf das Relay trauen
+      Relay__TrustForwardedHeaders: "true"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${RELAY_DOMAIN:?RELAY_DOMAIN in .env setzen} --to relay:8080
+    volumes:
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

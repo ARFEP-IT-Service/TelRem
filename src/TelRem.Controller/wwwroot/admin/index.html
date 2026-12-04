@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TelRem Controller</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Anmeldung -->
+  <main id="login-view" class="card narrow" hidden>
+    <h1>TelRem Controller</h1>
+    <form id="login-form">
+      <label>Benutzername <input name="username" autocomplete="username" required autofocus></label>
+      <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Anmelden</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Verwaltung -->
+  <div id="app-view" hidden>
+    <header>
+      <strong>TelRem Controller</strong>
+      <span class="spacer"></span>
+      <span id="whoami"></span>
+      <button id="logout">Abmelden</button>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Bereiche">
+      <button role="tab" data-tab="users" aria-selected="true">Benutzer</button>
+      <button role="tab" data-tab="contacts" aria-selected="false">Telefonbuch</button>
+      <button role="tab" data-tab="settings" aria-selected="false">Einstellungen</button>
+    </nav>
+
+    <main class="columns" id="tab-users">
+      <section class="card">
+        <div class="row">
+          <h2>Benutzer</h2>
+          <span class="spacer"></span>
+          <button id="new-user" class="primary">Neuer Benutzer</button>
+        </div>
+        <table id="users">
+          <thead><tr><th>Benutzername</th><th>Name</th><th>Rolle</th><th>Status</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="card" id="accounts-card" hidden>
+        <div class="row">
+          <h2>SIP-Konten von <span id="accounts-user"></span></h2>
+          <span class="spacer"></span>
+          <button id="new-account" class="primary">Neues Konto</button>
+        </div>
+        <table id="accounts">
+          <thead><tr><th>Bezeichnung</th><th>Benutzer</th><th>Server</th><th>Transport</th><th>SRTP</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="accounts-empty" class="muted" hidden>Noch kein SIP-Konto. Ohne Konto kann dieser Benutzer nicht telefonieren.</p>
+      </section>
+    </main>
+
+    <!-- Telefonbuch -->
+    <main class="columns" id="tab-contacts" hidden>
+      <section class="card">
+        <div class="row">
+          <h2>Gemeinsames Telefonbuch</h2>
+          <span class="spacer"></span>
+          <button id="new-contact" class="primary">Neuer Kontakt</button>
+        </div>
+        <p class="muted">Diese Kontakte erscheinen bei allen Benutzern in der App. Kollegen mit SIP-Konto kommen automatisch dazu (siehe Einstellungen).</p>
+        <table id="contacts">
+          <thead><tr><th>Name</th><th>Nummer</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="contacts-empty" class="muted" hidden>Noch keine gemeinsamen Kontakte.</p>
+      </section>
+    </main>
+
+    <!-- Einstellungen -->
+    <main class="columns" id="tab-settings" hidden>
+      <form class="card" id="settings-form">
+        <h2>Einstellungen für alle Clients</h2>
+        <p class="muted">Änderungen kommen bei angemeldeten Clients innerhalb von 5 Minuten an.</p>
+
+        <label>Codecs in bevorzugter Reihenfolge (durch Komma getrennt)
+          <input name="codecs" required placeholder="G722/16000, PCMA/8000, PCMU/8000">
+        </label>
+
+        <fieldset>
+          <legend>STUN- und TURN-Server</legend>
+          <p class="muted">Helfen Clients hinter Routern und Firewalls, eine Sprachverbindung aufzubauen. Für strenge Firewalls: <code>turns:</code> auf Port 443.</p>
+          <div id="ice-servers"></div>
+          <button type="button" id="add-ice">Server hinzufügen</button>
+        </fieldset>
+
+        <label class="check"><input name="forceRelay" type="checkbox"> Sprache immer über den TURN-Server leiten</label>
+        <label class="check"><input name="allowLocalAccounts" type="checkbox"> Benutzer dürfen eigene SIP-Konten in der App anlegen</label>
+        <label class="check"><input name="includeUsersInDirectory" type="checkbox"> Kollegen automatisch ins Telefonbuch aufnehmen</label>
+
+        <p class="error" role="alert" id="settings-error"></p>
+        <div class="row end">
+          <span id="settings-saved" class="muted" role="status"></span>
+          <button class="primary">Speichern</button>
+        </div>
+      </form>
+    </main>
+    <p id="app-error" class="error" role="alert"></p>
+  </div>
+
+  <!-- Benutzer anlegen / bearbeiten -->
+  <dialog id="user-dialog">
+    <form method="dialog" id="user-form">
+      <h2 id="user-dialog-title"></h2>
+      <label>Benutzername <input name="username" required maxlength="64"></label>
+      <label>Anzeigename <input name="displayName" required maxlength="128"></label>
+      <label>E-Mail <input name="email" type="email"></label>
+      <label><span id="user-password-label">Passwort</span> <input name="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <label class="check"><input name="isAdmin" type="checkbox"> Administrator</label>
+      <label class="check"><input name="isEnabled" type="checkbox"> Aktiv (darf sich anmelden)</label>
+      <p class="error" role="alert"></p>
+      <div class="row end">
+        <button type="button" value="cancel">Abbrechen</button>
+        <button class="primary" value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- SIP-Konto anlegen / bearbeiten -->
+  <dialog id="account-dialog">
+    <form method="dialog" id="account-form">
+      <h2 id="account-dialog-title"></h2>
+      <label>Bezeichnung <input name="label" required placeholder="z. B. Büro"></label>
+      <label>Anzeigename <input name="displayName" required></label>
+      <label>SIP-Benutzer / Nebenstelle <input name="username" required></label>
+      <label>Anmeldename (falls abweichend) <input name="authUsername"></label>
+      <label><span id="account-password-label">SIP-Passwort</span> <input name="password" type="password" autocomplete="new-password"></label>
+      <label>Server / Domain <input name="domain" required placeholder="pbx.example.com"></label>
+      <label>Proxy (optional) <input name="proxy"></label>
+      <label>Transport
+        <select name="transport"><option>Udp</option><option>Tcp</option><option>Tls</option></select>
+      </label>
+      <label>SRTP (Verschlüsselung der Sprache)
+        <select name="srtp">
+          <option value="Disabled">Aus</option><option value="Optional">Optional</option><option value="Mandatory">Pflicht</option>
+        </select>
+      </label>
+      <p class="error" role="alert"></p>
+      <div class="row end">
+        <button type="button" value="cancel">Abbrechen</button>
+        <button class="primary" value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Kontakt anlegen / bearbeiten -->
+  <dialog id="contact-dialog">
+    <form method="dialog" id="contact-form">
+      <h2 id="contact-dialog-title"></h2>
+      <label>Name <input name="name" required maxlength="128"></label>
+      <label>Nummer <input name="number" required maxlength="64" placeholder="z. B. 0301234567 oder 102"></label>
+      <p class="error" role="alert"></p>
+      <div class="row end">
+        <button type="button" value="cancel">Abbrechen</button>
+        <button class="primary" value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="ice-row">
+    <div class="ice-row">
+      <input name="url" aria-label="Adresse" placeholder="stun:stun.example.com:3478" required>
+      <input name="username" aria-label="Benutzername (nur TURN)" placeholder="Benutzer (TURN)">
+      <input name="credential" aria-label="Passwort (nur TURN)" placeholder="Passwort (TURN)">
+      <button type="button" class="danger" aria-label="Server entfernen">Entfernen</button>
+    </div>
+  </template>
+
+  <script src="admin.js"></script>
+</body>
+</html>

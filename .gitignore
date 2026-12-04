@@ -1,0 +1,35 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+TestResults/
+publish/
+artifacts/
+
+# PJSIP-Build-Artefakte
+native/
+*.dll
+*.pdb
+
+deploy/.env
+deploy/**/.env
+
+# Controller Data-Protection-Schluessel (Entwicklung)
+keys/
+*.db
+*.db-shm
+*.db-wal
+
+# Von SWIG erzeugte PJSIP-Bindings
+src/TelRem.Client/Sip/Pjsua2/Generated/
+
+# Lokale Werkzeug- und Assistenzdateien
+CLAUDE.md
+.claude/
+AGENTS.md
+.cursor/
+.aider*

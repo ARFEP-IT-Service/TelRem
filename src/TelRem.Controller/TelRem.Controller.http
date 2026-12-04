@@ -1,0 +1,39 @@
+@host = http://localhost:5080
+
+### Login (Bootstrap-Admin)
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "admin" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### Benutzer anlegen
+# @name user
+POST {{host}}/api/admin/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "username": "max", "displayName": "Max Mustermann", "password": "geheim123", "email": "max@example.com", "isAdmin": false }
+
+### SIP-Konto für Benutzer anlegen
+POST {{host}}/api/admin/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "{{user.response.body.id}}",
+  "label": "Büro",
+  "displayName": "Max Mustermann",
+  "username": "101",
+  "password": "sip-secret",
+  "domain": "pbx.example.com",
+  "transport": "Tls",
+  "srtp": "Optional"
+}
+
+### Provisioning-Profil (als jeweiliger Benutzer)
+GET {{host}}/api/provisioning/me
+Authorization: Bearer {{token}}

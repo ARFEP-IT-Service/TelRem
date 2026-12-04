@@ -1,0 +1,80 @@
+# TelRem
+
+Open-Source-Softphone für Windows (später Linux/macOS) mit optionalem zentralem **Controller**
+für Benutzerverwaltung, Provisioning und eingebauter Telefonanlage.
+
+- **Standalone-Modus:** wie MicroSIP – SIP-Konten lokal eintragen und direkt mit jedem SIP-Provider / jeder PBX telefonieren.
+- **Managed-Modus:** am Controller anmelden, alle Einstellungen (Konten, Codecs, Sicherheit, TURN) werden zentral verwaltet und automatisch übernommen.
+- **Ohne Portfreigabe:** Clients bauen ausschließlich ausgehende Verbindungen auf (TLS/443). Siehe [docs/CONNECTIVITY.md](docs/CONNECTIVITY.md).
+
+## Komponenten
+
+| Pfad | Beschreibung |
+|---|---|
+| `src/TelRem.Client` | Desktop-Softphone (.NET + Avalonia, SIP-Engine: PJSIP) |
+| `src/TelRem.Controller` | Server: Web-Admin + REST-API (ASP.NET Core + PostgreSQL) |
+| `src/TelRem.Relay` | Relay: macht einen Controller hinter NAT ohne Portfreigabe erreichbar |
+| `src/TelRem.Shared` | Gemeinsame API-Verträge (Provisioning-Profile, DTOs, Relay-Protokoll) |
+| `deploy/` | Docker-Compose: Controller, PostgreSQL, coturn; `deploy/relay/` für das Relay |
+| `docs/` | Architektur, Konnektivität, Roadmap |
+
+## Schnellstart (Entwicklung)
+
+Voraussetzungen: [.NET 10 SDK](https://dotnet.microsoft.com/download); für echte Anrufe Visual Studio Build Tools (C++).
+
+```powershell
+# 1. PJSIP bauen (einmalig, ~5 Min.) – ohne diesen Schritt läuft der Client im Simulationsmodus
+./build/pjsip/build-pjsip.ps1
+
+# 2. Controller starten -> http://localhost:5080
+#    ohne Datenbankserver (SQLite):
+$env:Database__Provider = "Sqlite"; dotnet run --project src/TelRem.Controller
+#    oder mit PostgreSQL:  docker compose -f deploy/docker-compose.yml up -d postgres coturn
+
+#    Verwaltung im Browser: http://localhost:5080/admin  (erster Start: admin / admin – sofort ändern)
+
+# 3. Client starten
+dotnet run --project src/TelRem.Client
+```
+
+Standard-Admin beim ersten Start: siehe `src/TelRem.Controller/appsettings.json` (`Bootstrap:AdminUser`) – **sofort ändern**.
+
+## Verteilen
+
+```powershell
+./build/publish.ps1     # erzeugt artifacts/TelRem-<Version>-win-x64.zip (Client) und das Controller-Paket
+./build/installer.ps1   # erzeugt artifacts/TelRem-Setup-<Version>.exe (benötigt Inno Setup 6)
+```
+
+Das Setup installiert ohne Administratorrechte, legt einen Startmenü-Eintrag an und richtet auf Wunsch den Start
+mit Windows ein; eine neuere Version aktualisiert die vorhandene Installation. Alternativ das ZIP entpacken und
+`TelRem.Client.exe` starten – beides läuft ohne installiertes .NET.
+
+Einstellungen und Anrufliste liegen in `%APPDATA%\TelRem` (mit `TELREM_DATA_DIR` änderbar, z. B. für portablen Betrieb).
+
+## Kontakte
+
+Drei Quellen, zusammen in einer Liste: eigene Kontakte (`contacts.json`), das zentrale Telefonbuch des Controllers
+und optional ein **CardDAV-Adressbuch** (Nextcloud, Radicale, …) unter *Einstellungen → CardDAV-Adressbuch*.
+CardDAV wird nur gelesen. Bei einem selbst ausgestellten Zertifikat zeigt TelRem den Fingerabdruck und fragt einmal nach.
+
+## Entwickeln und Testen
+
+- `TELREM_SIMULATE=1` startet den Client ohne echte Telefonie. Die Nummer `*1` löst einen eingehenden Anruf aus, `*2` einen verpassten.
+- Oberflächen im Client sind per UI Automation bedienbar (alle Schaltflächen und Felder haben Namen für Screenreader).
+
+## Dokumentation
+
+- [Architektur](docs/ARCHITECTURE.md)
+- [Konnektivität ohne Portfreigabe](docs/CONNECTIVITY.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Lizenz
+
+[MIT](LICENSE) – Copyright (c) 2026 Halil Ayberk Bulut (ARFEP IT-Service) and TelRem contributors.
+
+Drittkomponenten siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Wichtig: Das Softphone nutzt **PJSIP (GPL)**.
+PJSIP ist nicht Teil dieses Repositorys, aber ein gebauter Client enthält es – wer ein solches Paket oder Setup
+weitergibt, muss das zu den Bedingungen der GPL tun. Controller und Relay sind davon nicht betroffen.
+
+by **ARFEP IT-Service**, Göttingen – https://arfep.de

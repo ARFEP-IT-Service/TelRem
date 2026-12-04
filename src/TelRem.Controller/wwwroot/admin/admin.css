@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --card: #fff; --text: #1c1e21; --muted: #667085; --border: #d9dce1;
+  --accent: #1e9e5a; --danger: #c0392b;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #16181c; --card: #22252b; --text: #e6e8eb; --muted: #9aa3af; --border: #363a42; }
+}
+* { box-sizing: border-box; }
+/* "hidden" muss auch gegen display:grid/flex der Layoutklassen gewinnen */
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+h2 { font-size: 1.1rem; margin: 0; }
+header { display: flex; align-items: center; gap: .75rem; padding: .75rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--border); }
+.spacer { flex: 1; }
+.row { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.row.end { justify-content: flex-end; margin: 1rem 0 0; }
+.columns { display: grid; gap: 1rem; padding: 1.25rem; max-width: 1100px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; overflow-x: auto; }
+.card.narrow { max-width: 360px; margin: 12vh auto 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+tbody tr.selected { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+td.actions { text-align: right; }
+td.actions button { margin-left: .25rem; }
+label { display: block; margin-bottom: .7rem; font-size: .9rem; color: var(--muted); }
+label.check { color: var(--text); display: flex; align-items: center; gap: .5rem; }
+input:not([type=checkbox]), select {
+  display: block; width: 100%; margin-top: .2rem; padding: .5rem .6rem; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+}
+button { font: inherit; padding: .45rem .9rem; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--danger); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.error { color: var(--danger); min-height: 1.2em; margin: .5rem 0 0; }
+#app-error { text-align: center; }
+.muted { color: var(--muted); }
+.badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+dialog { width: min(440px, 92vw); border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); padding: 1.25rem; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin-bottom: 1rem; }
+
+/* Bereiche */
+.tabs { display: flex; gap: .25rem; padding: .75rem 1.25rem 0; max-width: 1100px; margin: 0 auto; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; background: none; color: var(--muted); font-weight: 600; padding: .5rem .9rem; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.columns { padding-top: .75rem; }
+fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 1rem; padding: .75rem 1rem 1rem; }
+legend { padding: 0 .4rem; font-weight: 600; font-size: .9rem; }
+.ice-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .5rem; margin-bottom: .5rem; align-items: center; }
+.ice-row input { margin-top: 0; }
+@media (max-width: 700px) { .ice-row { grid-template-columns: 1fr; } }
+code { background: var(--bg); padding: .05rem .3rem; border-radius: 4px; }
+#settings-form h2 { margin-bottom: .25rem; }
+#settings-form > label { margin-top: .9rem; }

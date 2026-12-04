@@ -1,0 +1,703 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TelRem.Client.ViewModels"
+        x:Class="TelRem.Client.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="TelRem" Width="380" Height="700" MinWidth="340" MinHeight="600"
+        Background="{DynamicResource BgBrush}">
+
+  <Window.Resources>
+    <!-- Taste des Wählfelds (Wählen bzw. Tonwahl im Gespräch) -->
+    <DataTemplate x:Key="KeyTemplate" x:DataType="vm:DialKey">
+      <Button Classes="round" Margin="8,6" Focusable="False"
+              Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).DialCommand}"
+              CommandParameter="{Binding Digit}">
+        <StackPanel Spacing="-2">
+          <TextBlock Text="{Binding Digit}" FontSize="25" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding Letters}" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding Letters, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="KeyPanel">
+      <UniformGrid Columns="3" />
+    </ItemsPanelTemplate>
+  </Window.Resources>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+    <!-- ================= Kopf: aktives Konto ================= -->
+    <Border Grid.Row="0" Padding="12,10,12,6">
+      <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <ToggleButton Grid.Column="1" Classes="round dnd" Margin="8,0,0,0" VerticalAlignment="Center"
+                      IsChecked="{Binding DoNotDisturb, Mode=OneWay}" Command="{Binding ToggleDoNotDisturbCommand}"
+                      AutomationProperties.Name="Nicht stören" ToolTip.Tip="Nicht stören: eingehende Anrufe abweisen">
+          <PathIcon Data="{StaticResource IconDnd}" Width="20" Height="20" />
+        </ToggleButton>
+      <Panel>
+        <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                  IsVisible="{Binding !HasNoAccounts}" Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource LineBrush}" CornerRadius="10" MinHeight="44"
+                  AutomationProperties.Name="Konto für ausgehende Anrufe" ToolTip.Tip="Konto für ausgehende Anrufe">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:AccountItem">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Ellipse Classes="dot" Classes.ok="{Binding IsRegistered}" Classes.busy="{Binding IsBusy}" Classes.fail="{Binding IsFailed}" />
+                <StackPanel>
+                  <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Text="TelRem" FontSize="18" FontWeight="SemiBold" Margin="4,8" IsVisible="{Binding HasNoAccounts}" />
+      </Panel>
+      </Grid>
+      <!-- Nicht stören ist an -->
+      <Border Background="{DynamicResource DangerBrush}" CornerRadius="10" Padding="12,8" IsVisible="{Binding DoNotDisturb}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Nicht stören ist an" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+            <TextBlock Text="Anrufer hören „besetzt“, verpasste Anrufe stehen im Verlauf." Foreground="White" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Ausschalten" Margin="8,0,0,0" Command="{Binding ToggleDoNotDisturbCommand}"
+                  AutomationProperties.Name="Nicht stören ausschalten" />
+        </Grid>
+      </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- ================= Hinweiszeile ================= -->
+    <Border Grid.Row="1" Margin="12,4,12,0" Padding="12,8" CornerRadius="10"
+            Background="{DynamicResource NoticeBrush}"
+            IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center"
+                   Foreground="{DynamicResource NoticeTextBrush}" />
+        <Button Grid.Column="1" Classes="round tool notice" Width="24" Height="24" Margin="8,-2,-4,-2"
+                Command="{Binding ClearStatusCommand}" AutomationProperties.Name="Hinweis schließen" ToolTip.Tip="Schließen">
+          <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" Foreground="{DynamicResource NoticeTextBrush}" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ================= Seiten ================= -->
+    <Panel Grid.Row="2">
+
+      <!-- ===== Wählfeld ===== -->
+      <Grid RowDefinitions="*,Auto,Auto" IsVisible="{Binding IsDialerTab}" Margin="12,0">
+        <!-- Nummer -->
+        <Panel Grid.Row="0" VerticalAlignment="Center">
+          <Grid ColumnDefinitions="36,*,36" IsVisible="{Binding !HasNoAccounts}">
+            <TextBox x:Name="NumberBox" AutomationProperties.Name="Nummer" Grid.Column="1" Text="{Binding Destination}" Watermark="Nummer eingeben"
+                     FontSize="28" TextAlignment="Center" HorizontalContentAlignment="Center"
+                     BorderThickness="0" Background="Transparent" Classes="number">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding CallCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="2" Classes="round tool" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Letzte Ziffer löschen" ToolTip.Tip="Letzte Ziffer löschen"
+                    IsVisible="{Binding Destination, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <PathIcon Data="{StaticResource IconBackspace}" />
+            </Button>
+          </Grid>
+
+          <!-- Leerer Zustand: noch kein Konto -->
+          <StackPanel IsVisible="{Binding HasNoAccounts}" Spacing="10" HorizontalAlignment="Center" MaxWidth="280">
+            <TextBlock Text="Noch kein Konto" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Trage die SIP-Zugangsdaten deiner Telefonanlage oder deines Anbieters ein oder melde dich an einem Controller an." />
+            <Button Content="Konto einrichten" Classes="accent" HorizontalAlignment="Center" Command="{Binding ShowSettingsCommand}" />
+          </StackPanel>
+        </Panel>
+
+        <ItemsControl Grid.Row="1" ItemsSource="{x:Static vm:MainViewModel.Keys}" HorizontalAlignment="Center"
+                      ItemTemplate="{StaticResource KeyTemplate}" ItemsPanel="{StaticResource KeyPanel}" />
+
+        <Button Grid.Row="2" Classes="round call big" Margin="0,14,0,18" HorizontalAlignment="Center"
+                Command="{Binding CallCommand}" AutomationProperties.Name="Anrufen" ToolTip.Tip="Anrufen (Enter)">
+          <PathIcon Data="{StaticResource IconPhone}" />
+        </Button>
+      </Grid>
+
+      <!-- ===== Kontakte ===== -->
+      <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding ShowContactsPage}" Margin="12,0">
+        <Grid ColumnDefinitions="*,Auto" Margin="4,6,0,8">
+          <TextBlock Text="Kontakte" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Command="{Binding NewContactCommand}" AutomationProperties.Name="Neuer Kontakt">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconAdd}" Width="12" Height="12" />
+              <TextBlock Text="Neu" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <TextBox Grid.Row="1" AutomationProperties.Name="Kontakte durchsuchen" Text="{Binding ContactSearch}" Watermark="Name oder Nummer suchen"
+                 Margin="0,0,0,8" IsVisible="{Binding !NoContacts}">
+          <TextBox.InnerLeftContent>
+            <PathIcon Data="{StaticResource IconSearch}" Width="14" Height="14" Margin="10,0,0,0" Foreground="{DynamicResource MutedBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <StackPanel Grid.Row="2" IsVisible="{Binding NoContacts}" Spacing="6" Margin="0,40,0,0" MaxWidth="280">
+          <TextBlock Text="Noch keine Kontakte" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                     Text="Lege eigene Kontakte an. Bei Anmeldung an einem Controller erscheint hier zusätzlich das zentrale Telefonbuch." />
+        </StackPanel>
+        <TextBlock Grid.Row="2" Classes="muted" Text="Kein Treffer." HorizontalAlignment="Center" Margin="0,40,0,0"
+                   IsVisible="{Binding NoContactMatches}" />
+
+        <ScrollViewer Grid.Row="2">
+          <StackPanel>
+          <ItemsControl ItemsSource="{Binding Contacts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ContactGroup">
+                <Border Classes="card" Padding="12,10,8,6" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0" VerticalAlignment="Top">
+                      <TextBlock Text="{Binding Initials}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" />
+                      <!-- Alle Nummern dieser Person -->
+                      <ItemsControl ItemsSource="{Binding Numbers}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ContactItem">
+                            <StackPanel>
+                              <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Number}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Classes="muted" Text="{Binding SourceLabel}" IsVisible="{Binding HasSourceLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                  <Button Classes="round tool" AutomationProperties.Name="Kontakt bearbeiten" ToolTip.Tip="Bearbeiten" IsVisible="{Binding IsLocal}"
+                                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EditContactCommand}" CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconEdit}" />
+                                  </Button>
+                                  <Button Classes="round tool" AutomationProperties.Name="Kontakt löschen" ToolTip.Tip="Löschen" IsVisible="{Binding IsLocal}"
+                                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AskRemoveContactCommand}" CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconDelete}" />
+                                  </Button>
+                                  <Button Classes="round tool accent" AutomationProperties.Name="Kontakt anrufen" ToolTip.Tip="Anrufen"
+                                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CallContactCommand}" CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconPhone}" />
+                                  </Button>
+                                </StackPanel>
+                              </Grid>
+                              <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2,4,6" IsVisible="{Binding ConfirmingDelete}">
+                                <TextBlock Text="Nummer löschen?" VerticalAlignment="Center" FontSize="12.5" />
+                                <Button Grid.Column="1" Content="Abbrechen" Margin="0,0,6,0"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CancelRemoveContactCommand}" CommandParameter="{Binding}" />
+                                <Button Grid.Column="2" Content="Löschen" Foreground="{DynamicResource DangerBrush}"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveContactCommand}" CommandParameter="{Binding}" />
+                              </Grid>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" Text="{Binding MoreContactsHint}" HorizontalAlignment="Center" Margin="0,4,0,12"
+                     IsVisible="{Binding MoreContactsHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- ===== Kontakt anlegen / bearbeiten ===== -->
+      <Border Background="{DynamicResource BgBrush}" IsVisible="{Binding IsEditingContact}">
+        <StackPanel Margin="12,6,12,16" Spacing="12">
+          <Grid ColumnDefinitions="Auto,*">
+            <Button Classes="round tool" Command="{Binding CancelEditContactCommand}" AutomationProperties.Name="Zurück" ToolTip.Tip="Zurück">
+              <PathIcon Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="{Binding EditingContact.Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0" />
+          </Grid>
+          <Border Classes="card" DataContext="{Binding EditingContact}">
+            <StackPanel Spacing="6" x:DataType="vm:ContactEditViewModel">
+              <TextBlock Classes="label" Text="Name" Margin="0,0,0,-2" />
+              <TextBox AutomationProperties.Name="Name" Text="{Binding Name}" />
+              <TextBlock Classes="label" Text="Telefonnummer" />
+              <TextBox AutomationProperties.Name="Telefonnummer" Text="{Binding Number}" Watermark="z. B. 0160 1234567 oder 102" />
+              <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                         IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Abbrechen" Command="{Binding CancelEditContactCommand}" />
+            <Button Content="Speichern" Classes="accent" Command="{Binding SaveContactCommand}" AutomationProperties.Name="Kontakt speichern" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ===== Verlauf ===== -->
+      <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding IsHistoryTab}" Margin="12,0">
+        <Grid ColumnDefinitions="*,Auto" Margin="4,6,0,8">
+          <TextBlock Text="Verlauf" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Button Content="Leeren" Command="{Binding ClearHistoryCommand}" IsVisible="{Binding ShowClearHistory}"
+                    ToolTip.Tip="Leert die angezeigte Liste" />
+            <Button Classes="round tool" Command="{Binding RefreshBoxHistoryCommand}" IsVisible="{Binding HistoryFromBox}"
+                    AutomationProperties.Name="Anrufliste aktualisieren" ToolTip.Tip="Anrufliste der FritzBox neu laden">
+              <PathIcon Data="{StaticResource IconRefresh}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="1">
+          <!-- Je Konto ein eigener Verlauf -->
+          <ComboBox AutomationProperties.Name="Verlauf für Konto" ItemsSource="{Binding HistoryFilters}"
+                    SelectedItem="{Binding SelectedHistoryFilter}" IsVisible="{Binding ShowHistoryFilter}" Margin="0,0,0,8" />
+          <TextBlock Classes="muted" Text="{Binding HistoryStatus}" TextWrapping="Wrap" Margin="4,0,4,8" IsVisible="{Binding HasHistoryStatus}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Classes="muted" Text="Noch keine Anrufe." HorizontalAlignment="Center" Margin="0,48,0,0"
+                   IsVisible="{Binding HistoryEmpty}" />
+
+        <ScrollViewer Grid.Row="2" IsVisible="{Binding !HistoryEmpty}">
+          <ItemsControl ItemsSource="{Binding History}" Margin="0,0,0,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryItem">
+                <Border Classes="card" Padding="12,10" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Panel Width="20" Height="20" Margin="2,0,12,0" VerticalAlignment="Center">
+                      <PathIcon Data="{StaticResource IconOutgoing}" Width="16" Height="16" IsVisible="{Binding IsOutgoing}" Foreground="{DynamicResource MutedBrush}" />
+                      <PathIcon Data="{StaticResource IconIncoming}" Width="16" Height="16" IsVisible="{Binding IsIncoming}" Foreground="{DynamicResource AccentBrush}" />
+                      <PathIcon Data="{StaticResource IconMissed}" Width="16" Height="16" IsVisible="{Binding IsMissed}" Foreground="{DynamicResource DangerBrush}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Classes="round tool" AutomationProperties.Name="Als Kontakt speichern" ToolTip.Tip="Als Kontakt speichern"
+                            IsVisible="{Binding HasNoName}"
+                            Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).AddContactFromHistoryCommand}"
+                            CommandParameter="{Binding}">
+                      <PathIcon Data="{StaticResource IconPersonAdd}" />
+                    </Button>
+                    <Button Classes="round tool accent" AutomationProperties.Name="Zurückrufen" ToolTip.Tip="Zurückrufen"
+                            Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).CallBackCommand}"
+                            CommandParameter="{Binding}">
+                      <PathIcon Data="{StaticResource IconPhone}" />
+                    </Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- ===== Einstellungen ===== -->
+      <ScrollViewer IsVisible="{Binding ShowSettingsPage}">
+        <StackPanel Spacing="12" Margin="12,6,12,16">
+          <TextBlock Text="Einstellungen" FontSize="20" FontWeight="SemiBold" Margin="4,0" />
+
+          <!-- Konten -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="h" Text="SIP-Konten" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding NewAccountCommand}" IsVisible="{Binding CanAddAccounts}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconAdd}" Width="12" Height="12" />
+                    <TextBlock Text="Hinzufügen" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
+              <TextBlock Classes="muted" Text="Noch kein Konto eingerichtet." IsVisible="{Binding HasNoAccounts}" />
+
+              <ItemsControl ItemsSource="{Binding Accounts}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:AccountItem">
+                    <StackPanel Margin="0,4">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Ellipse Classes="dot" Margin="2,0,12,0"
+                                 Classes.ok="{Binding IsRegistered}" Classes.busy="{Binding IsBusy}" Classes.fail="{Binding IsFailed}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Classes="muted" Text="vom Controller" VerticalAlignment="Center" IsVisible="{Binding !IsLocal}" />
+                          <Button Classes="round tool" AutomationProperties.Name="Bearbeiten" ToolTip.Tip="Bearbeiten" IsVisible="{Binding IsLocal}"
+                                  Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditAccountCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="{StaticResource IconEdit}" />
+                          </Button>
+                          <Button Classes="round tool" AutomationProperties.Name="Entfernen" ToolTip.Tip="Entfernen" IsVisible="{Binding IsLocal}"
+                                  Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).AskRemoveAccountCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="{StaticResource IconDelete}" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                      <!-- Sicherheitsabfrage -->
+                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="23,8,0,0" IsVisible="{Binding ConfirmingDelete}">
+                        <TextBlock Grid.ColumnSpan="3" Text="Konto mit Zugangsdaten entfernen?" FontSize="12.5" Margin="0,0,0,6" />
+                        <Button Grid.Row="1" Grid.Column="1" Content="Abbrechen" Margin="0,0,6,0"
+                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).CancelRemoveAccountCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Grid.Row="1" Grid.Column="2" Content="Entfernen" Foreground="{DynamicResource DangerBrush}"
+                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveAccountCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Controller -->
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="h" Text="Controller" />
+
+              <!-- Angemeldet -->
+              <StackPanel Spacing="8" IsVisible="{Binding ShowControllerSession}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Ellipse Classes="dot ok" />
+                  <StackPanel>
+                    <TextBlock Text="{Binding ControllerInfo}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" Text="{Binding ControllerUrl}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </StackPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Konten und Einstellungen werden zentral verwaltet und automatisch aktualisiert." />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Jetzt aktualisieren" Command="{Binding RefreshProfileCommand}" />
+                  <Button Content="Abmelden" Command="{Binding LogoutCommand}" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- Anmeldung -->
+              <StackPanel Spacing="6" IsVisible="{Binding ShowLoginForm}">
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Optional: Melde dich an einem TelRem-Controller an, um Konten und Einstellungen zentral zu beziehen." />
+                <TextBlock Classes="label" Text="Adresse" />
+                <TextBox AutomationProperties.Name="Adresse" Text="{Binding ControllerUrl}" Watermark="https://telefon.example.com" />
+                <TextBlock Classes="label" Text="Benutzername" />
+                <TextBox AutomationProperties.Name="Benutzername" Text="{Binding ControllerUser}" />
+                <TextBlock Classes="label" Text="Passwort" />
+                <TextBox AutomationProperties.Name="Passwort" Text="{Binding ControllerPassword}" PasswordChar="●">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" />
+                  </TextBox.KeyBindings>
+                </TextBox>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                  <Button Content="Anmelden" Classes="accent" Command="{Binding LoginCommand}" />
+                  <Button Content="Ohne Controller weiter" Command="{Binding LogoutCommand}" IsVisible="{Binding NeedsLogin}" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- CardDAV -->
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="h" Text="CardDAV-Adressbuch" />
+
+              <!-- Verbunden -->
+              <StackPanel Spacing="8" IsVisible="{Binding IsCardDavConnected}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Ellipse Classes="dot ok" />
+                  <TextBlock Text="{Binding CardDavUrl}" TextTrimming="CharacterEllipsis" MaxWidth="290" FontWeight="SemiBold" />
+                </StackPanel>
+                <TextBlock Classes="muted" Text="{Binding CardDavStatus}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Jetzt abgleichen" Command="{Binding SyncCardDavCommand}" />
+                  <Button Content="Trennen" Command="{Binding DisconnectCardDavCommand}" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- Einrichten -->
+              <StackPanel Spacing="6" IsVisible="{Binding ShowCardDavForm}">
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Optional: Kontakte aus einem CardDAV-Adressbuch (z. B. Nextcloud, Radicale) einbinden. Sie werden nur gelesen und alle 15 Minuten abgeglichen." />
+                <TextBlock Classes="label" Text="Adresse des Adressbuchs" />
+                <TextBox AutomationProperties.Name="Adresse des Adressbuchs" Text="{Binding CardDavUrl}" Watermark="https://server/carddav/…" />
+                <TextBlock Classes="label" Text="CardDAV-Benutzer" />
+                <TextBox AutomationProperties.Name="CardDAV-Benutzer" Text="{Binding CardDavUser}" />
+                <TextBlock Classes="label" Text="CardDAV-Passwort" />
+                <TextBox AutomationProperties.Name="CardDAV-Passwort" Text="{Binding CardDavPassword}" PasswordChar="●" />
+                <Button Content="Verbinden" Classes="accent" Margin="0,6,0,0" Command="{Binding ConnectCardDavCommand}" AutomationProperties.Name="CardDAV verbinden" />
+                <TextBlock Classes="muted" Text="{Binding CardDavStatus}" TextWrapping="Wrap"
+                           IsVisible="{Binding CardDavStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+
+              <!-- Zertifikat, dem Windows nicht vertraut -->
+              <Border Background="{DynamicResource NoticeBrush}" CornerRadius="10" Padding="12" Margin="0,6,0,0" IsVisible="{Binding HasCertificatePrompt}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding CertificatePrompt}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource NoticeTextBrush}" />
+                  <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource NoticeTextBrush}"
+                             Text="Nur vertrauen, wenn das dein eigener Server ist. Ändert sich das Zertifikat später, fragt TelRem erneut." />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Diesem Zertifikat vertrauen" Command="{Binding TrustCertificateCommand}" />
+                    <Button Content="Abbrechen" Command="{Binding RejectCertificateCommand}" AutomationProperties.Name="Zertifikat ablehnen" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- Audio -->
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="h" Text="Audiogeräte" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Neu einlesen" Command="{Binding RefreshDevicesCommand}" />
+              </Grid>
+              <TextBlock Classes="label" Text="Mikrofon" />
+              <ComboBox AutomationProperties.Name="Mikrofon" ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" />
+              <TextBlock Classes="label" Text="Lautsprecher / Headset" />
+              <ComboBox AutomationProperties.Name="Lautsprecher / Headset" ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" />
+              <TextBlock Classes="label" Text="Klingelton" />
+              <ComboBox AutomationProperties.Name="Klingelton" ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedRing}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Allgemein -->
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="h" Text="Allgemein" />
+              <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanAutoStart}">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Mit Windows starten" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Startet nach der Anmeldung im Hintergrund, damit Anrufe ankommen." />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding StartWithWindows}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                              AutomationProperties.Name="Mit Windows starten" />
+              </Grid>
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Das Schließen-Kreuz lässt TelRem im Infobereich weiterlaufen. Beenden: Rechtsklick auf das Symbol neben der Uhr." />
+              <TextBlock Classes="label" Text="Design" />
+              <ComboBox AutomationProperties.Name="Design" ItemsSource="{x:Static vm:MainViewModel.Themes}" SelectedItem="{Binding SelectedTheme}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Info -->
+          <Border Classes="card">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
+                <TextBlock Classes="muted" Text="{Binding EngineName, StringFormat='Telefonie: {0}'}" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="Protokolle" Command="{Binding OpenLogFolderCommand}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ===== Konto anlegen / bearbeiten (über den Einstellungen) ===== -->
+      <Border Background="{DynamicResource BgBrush}" IsVisible="{Binding IsEditingAccount}">
+        <ScrollViewer>
+          <StackPanel Margin="12,6,12,16" Spacing="12">
+            <Grid ColumnDefinitions="Auto,*">
+              <Button Classes="round tool" Command="{Binding CancelEditAccountCommand}" AutomationProperties.Name="Zurück" ToolTip.Tip="Zurück">
+                <PathIcon Data="{StaticResource IconBack}" />
+              </Button>
+              <TextBlock Grid.Column="1" Text="{Binding EditingAccount.Title}" FontSize="20" FontWeight="SemiBold"
+                         VerticalAlignment="Center" Margin="6,0" />
+            </Grid>
+
+            <Border Classes="card" DataContext="{Binding EditingAccount}">
+              <StackPanel Spacing="6" x:DataType="vm:AccountEditViewModel">
+                <TextBlock Classes="label" Text="Benutzer / Nebenstelle" Margin="0,0,0,-2" />
+                <TextBox AutomationProperties.Name="Benutzer / Nebenstelle" Text="{Binding Username}" Watermark="z. B. 620 oder max" />
+                <TextBlock Classes="label" Text="Passwort" />
+                <TextBox AutomationProperties.Name="Passwort" Text="{Binding Password}" PasswordChar="●" Watermark="{Binding PasswordHint}" />
+                <TextBlock Classes="label" Text="SIP-Server" />
+                <TextBox AutomationProperties.Name="SIP-Server" Text="{Binding Domain}" Watermark="z. B. fritz.box oder sip.anbieter.de" />
+
+                <Separator Margin="0,10,0,4" />
+                <TextBlock Classes="muted" Text="Optional" />
+                <TextBlock Classes="label" Text="Bezeichnung in der App" />
+                <TextBox AutomationProperties.Name="Bezeichnung in der App" Text="{Binding Label}" Watermark="z. B. Büro" />
+                <TextBlock Classes="label" Text="Anzeigename beim Angerufenen" />
+                <TextBox AutomationProperties.Name="Anzeigename beim Angerufenen" Text="{Binding DisplayName}" />
+                <TextBlock Classes="label" Text="Anmeldename (falls abweichend)" />
+                <TextBox AutomationProperties.Name="Anmeldename (falls abweichend)" Text="{Binding AuthUsername}" />
+                <TextBlock Classes="label" Text="Proxy" />
+                <TextBox AutomationProperties.Name="Proxy" Text="{Binding Proxy}" />
+                <Grid ColumnDefinitions="*,12,*">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="Transport" />
+                    <ComboBox AutomationProperties.Name="Transport" ItemsSource="{x:Static vm:AccountEditViewModel.Transports}" SelectedItem="{Binding Transport}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="Verschlüsselung (SRTP)" />
+                    <ComboBox AutomationProperties.Name="Verschlüsselung (SRTP)" ItemsSource="{x:Static vm:AccountEditViewModel.SrtpModes}" SelectedItem="{Binding Srtp}" />
+                  </StackPanel>
+                </Grid>
+
+                <Separator Margin="0,10,0,4" />
+                <TextBlock Classes="h" Text="Anrufliste der FritzBox" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Optional, wenn der SIP-Server eine FritzBox ist: Der Verlauf dieses Kontos kommt dann aus der Box – auch Anrufe, während der PC aus war. Benötigt einen FritzBox-Benutzer (nicht das SIP-Konto)." />
+                <TextBlock Classes="label" Text="FritzBox-Benutzer" />
+                <TextBox AutomationProperties.Name="FritzBox-Benutzer" Text="{Binding FritzUser}" Watermark="leer = nicht verwenden" />
+                <TextBlock Classes="label" Text="FritzBox-Passwort" />
+                <TextBox AutomationProperties.Name="FritzBox-Passwort" Text="{Binding FritzPassword}" PasswordChar="●" Watermark="{Binding FritzPasswordHint}" />
+                <CheckBox Content="Auch Gespräche anderer Telefone der Box zeigen" IsChecked="{Binding FritzAllDevices}" />
+
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Content="Abbrechen" Command="{Binding CancelEditAccountCommand}" />
+              <Button Content="Speichern" Classes="accent" Command="{Binding SaveAccountCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Panel>
+
+    <!-- ================= Navigation ================= -->
+    <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+      <UniformGrid Columns="4">
+        <Button Classes="nav" Classes.active="{Binding IsDialerTab}" Command="{Binding ShowDialerCommand}">
+          <StackPanel Spacing="3">
+            <PathIcon Data="{StaticResource IconDialpad}" />
+            <TextBlock Text="Telefon" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.active="{Binding IsContactsTab}" Command="{Binding ShowContactsCommand}">
+          <StackPanel Spacing="3">
+            <PathIcon Data="{StaticResource IconContacts}" />
+            <TextBlock Text="Kontakte" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.active="{Binding IsHistoryTab}" Command="{Binding ShowHistoryCommand}">
+          <StackPanel Spacing="3">
+            <Panel HorizontalAlignment="Center">
+              <PathIcon Data="{StaticResource IconHistory}" />
+              <!-- Zähler verpasster Anrufe -->
+              <Border Background="{DynamicResource DangerBrush}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-12,0" IsVisible="{Binding HasMissedCalls}">
+                <TextBlock Text="{Binding MissedCalls}" Foreground="White" FontSize="10" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Panel>
+            <TextBlock Text="Verlauf" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.active="{Binding IsSettingsTab}" Command="{Binding ShowSettingsCommand}">
+          <StackPanel Spacing="3">
+            <PathIcon Data="{StaticResource IconSettings}" />
+            <TextBlock Text="Einstellungen" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <!-- ================= Laufender Anruf (über allem) ================= -->
+    <Grid Grid.Row="0" Grid.RowSpan="4" RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgBrush}" IsVisible="{Binding InCall}">
+
+      <!-- Gesprächspartner -->
+      <StackPanel Grid.Row="0" Margin="24,36,24,0" Spacing="6">
+        <Border Width="92" Height="92" CornerRadius="46" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,10"
+                IsVisible="{Binding !ShowKeypad}">
+          <TextBlock Text="{Binding CallInitials}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="{Binding CallTitle}" FontSize="25" FontWeight="SemiBold" HorizontalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" MaxWidth="320" />
+        <TextBlock Classes="muted" Text="{Binding CallSubtitle}" FontSize="13.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding CallSubtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding CallStatusText}" FontSize="16" HorizontalAlignment="Center" Margin="0,6,0,0"
+                   Foreground="{DynamicResource AccentBrush}" />
+      </StackPanel>
+
+      <!-- Mitte: Funktionen / Tonwahl / Weiterleiten -->
+      <Panel Grid.Row="1" VerticalAlignment="Center" IsVisible="{Binding ShowCallControls}">
+
+        <!-- Funktionen -->
+        <StackPanel Spacing="14" HorizontalAlignment="Center" IsVisible="{Binding ShowCallActions}">
+          <UniformGrid Columns="4" HorizontalAlignment="Center">
+            <StackPanel Spacing="6" Margin="9,0">
+              <ToggleButton Classes="round" IsChecked="{Binding IsMuted, Mode=OneWay}" Command="{Binding ToggleMuteCommand}" AutomationProperties.Name="Mikrofon stumm" ToolTip.Tip="Mikrofon stumm">
+                <PathIcon Data="{StaticResource IconMicOff}" />
+              </ToggleButton>
+              <TextBlock Classes="muted" Text="Stumm" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Spacing="6" Margin="9,0">
+              <Button Classes="round" Command="{Binding ToggleKeypadCommand}" IsEnabled="{Binding IsCallActive}" AutomationProperties.Name="Tonwahl" ToolTip.Tip="Tonwahl (z. B. für Sprachmenüs)">
+                <PathIcon Data="{StaticResource IconDialpad}" />
+              </Button>
+              <TextBlock Classes="muted" Text="Tasten" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Spacing="6" Margin="9,0">
+              <ToggleButton Classes="round" IsChecked="{Binding IsOnHold, Mode=OneWay}" Command="{Binding ToggleHoldCommand}" IsEnabled="{Binding IsCallActive}" AutomationProperties.Name="Gespräch halten" ToolTip.Tip="Gespräch halten">
+                <PathIcon Data="{StaticResource IconPause}" />
+              </ToggleButton>
+              <TextBlock Classes="muted" Text="Halten" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Spacing="6" Margin="9,0">
+              <Button Classes="round" Command="{Binding ToggleTransferCommand}" IsEnabled="{Binding IsCallActive}" AutomationProperties.Name="Gespräch weitergeben" ToolTip.Tip="Gespräch weitergeben">
+                <PathIcon Data="{StaticResource IconTransfer}" />
+              </Button>
+              <TextBlock Classes="muted" Text="Weiterleiten" HorizontalAlignment="Center" />
+            </StackPanel>
+          </UniformGrid>
+        </StackPanel>
+
+        <!-- Tonwahl -->
+        <StackPanel IsVisible="{Binding ShowKeypad}" HorizontalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding DtmfDigits}" FontSize="20" HorizontalAlignment="Center" MinHeight="28" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+          <ItemsControl ItemsSource="{x:Static vm:MainViewModel.Keys}" ItemTemplate="{StaticResource KeyTemplate}" ItemsPanel="{StaticResource KeyPanel}" />
+          <Button Content="Tasten ausblenden" HorizontalAlignment="Center" Margin="0,6,0,0" Command="{Binding ToggleKeypadCommand}" />
+        </StackPanel>
+
+        <!-- Weiterleiten -->
+        <Border Classes="card" IsVisible="{Binding IsTransferring}" Margin="24,0" VerticalAlignment="Center">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h" Text="Gespräch weiterleiten" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Das Gespräch wird direkt an die Nummer übergeben und hier beendet." />
+            <TextBox AutomationProperties.Name="Weiterleiten an" Text="{Binding TransferTarget}" Watermark="Nummer oder Nebenstelle">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding TransferCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Content="Abbrechen" Command="{Binding ToggleTransferCommand}" />
+              <Button Content="Übergeben" Classes="accent" Command="{Binding TransferCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Panel>
+
+      <!-- Unten: Annehmen / Auflegen -->
+      <Panel Grid.Row="2" Margin="0,12,0,30">
+        <StackPanel Orientation="Horizontal" Spacing="56" HorizontalAlignment="Center" IsVisible="{Binding HasIncoming}">
+          <StackPanel Spacing="6">
+            <Button Classes="round hangup big" Command="{Binding HangupCommand}" AutomationProperties.Name="Ablehnen" ToolTip.Tip="Ablehnen">
+              <PathIcon Data="{StaticResource IconHangup}" />
+            </Button>
+            <TextBlock Classes="muted" Text="Ablehnen" HorizontalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <Button Classes="round call big" Command="{Binding AnswerCommand}" AutomationProperties.Name="Annehmen" ToolTip.Tip="Annehmen">
+              <PathIcon Data="{StaticResource IconPhone}" />
+            </Button>
+            <TextBlock Classes="muted" Text="Annehmen" HorizontalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+
+        <Button Classes="round hangup big" HorizontalAlignment="Center" Command="{Binding HangupCommand}" AutomationProperties.Name="Auflegen" ToolTip.Tip="Auflegen"
+                IsVisible="{Binding !HasIncoming}">
+          <PathIcon Data="{StaticResource IconHangup}" />
+        </Button>
+      </Panel>
+    </Grid>
+  </Grid>
+</Window>

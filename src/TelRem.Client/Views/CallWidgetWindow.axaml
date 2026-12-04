@@ -1,0 +1,68 @@
+<views:CornerPopup xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TelRem.Client.ViewModels"
+        xmlns:views="using:TelRem.Client.Views"
+        x:Class="TelRem.Client.Views.CallWidgetWindow"
+        x:DataType="vm:MainViewModel"
+        Title="TelRem Gespräch" Width="380" SizeToContent="Height"
+        CanResize="False" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        SystemDecorations="BorderOnly" WindowStartupLocation="Manual"
+        Background="{DynamicResource SurfaceBrush}">
+  <!-- Kleines Fenster für das laufende Gespräch, solange das Hauptfenster nicht im Vordergrund ist.
+       Am Hintergrund (Symbol, Ränder) lässt es sich mit der Maus verschieben. -->
+  <StackPanel Background="Transparent" PointerPressed="OnDragStart" Margin="14,12" Spacing="10">
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentSoftBrush}" Cursor="SizeAll"
+              ToolTip.Tip="Zum Verschieben ziehen">
+        <TextBlock Text="{Binding CallInitials}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <Button Grid.Column="1" Classes="plain" Margin="10,0" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+              Click="OnOpenMain" AutomationProperties.Name="TelRem öffnen" ToolTip.Tip="TelRem öffnen">
+        <StackPanel>
+          <TextBlock Text="{Binding CallTitle}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding CallStatusText}" FontSize="12.5" Foreground="{DynamicResource AccentBrush}" />
+        </StackPanel>
+      </Button>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+        <StackPanel.Styles>
+          <Style Selector="Button.round, ToggleButton.round">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="CornerRadius" Value="19" />
+          </Style>
+          <Style Selector="Button.round PathIcon, ToggleButton.round PathIcon">
+            <Setter Property="Width" Value="17" />
+            <Setter Property="Height" Value="17" />
+          </Style>
+        </StackPanel.Styles>
+        <ToggleButton Classes="round" IsChecked="{Binding IsMuted, Mode=OneWay}" Command="{Binding ToggleMuteCommand}"
+                      AutomationProperties.Name="Mikrofon stumm" ToolTip.Tip="Mikrofon stumm">
+          <PathIcon Data="{StaticResource IconMicOff}" />
+        </ToggleButton>
+        <ToggleButton Classes="round" IsChecked="{Binding IsOnHold, Mode=OneWay}" Command="{Binding ToggleHoldCommand}" IsEnabled="{Binding IsCallActive}"
+                      AutomationProperties.Name="Gespräch halten" ToolTip.Tip="Gespräch halten">
+          <PathIcon Data="{StaticResource IconPause}" />
+        </ToggleButton>
+        <ToggleButton Classes="round" IsChecked="{Binding IsTransferring, Mode=OneWay}" Command="{Binding ToggleTransferCommand}" IsEnabled="{Binding IsCallActive}"
+                      AutomationProperties.Name="Gespräch weitergeben" ToolTip.Tip="Gespräch weiterleiten">
+          <PathIcon Data="{StaticResource IconTransfer}" />
+        </ToggleButton>
+        <Button Classes="round hangup" Command="{Binding HangupCommand}" AutomationProperties.Name="Auflegen" ToolTip.Tip="Auflegen">
+          <PathIcon Data="{StaticResource IconHangup}" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- Weiterleiten: Ziel eingeben -->
+    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsTransferring}">
+      <TextBox x:Name="TransferBox" AutomationProperties.Name="Weiterleiten an" Text="{Binding TransferTarget}" Watermark="Weiterleiten an Nummer …">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding TransferCommand}" />
+          <KeyBinding Gesture="Escape" Command="{Binding ToggleTransferCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Button Grid.Column="1" Content="Übergeben" Classes="accent" Margin="8,0,0,0" Command="{Binding TransferCommand}" />
+    </Grid>
+  </StackPanel>
+</views:CornerPopup>

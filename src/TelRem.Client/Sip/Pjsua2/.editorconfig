@@ -1,0 +1,4 @@
+# Von SWIG erzeugter Code (build/pjsip/build-pjsip.ps1) – keine Analyse/Nullable-Warnungen
+[Generated/**.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

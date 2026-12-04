@@ -1,0 +1,52 @@
+# TelRem – Server-Stack
+#   docker compose -f deploy/docker-compose.yml up -d                 # Controller, DB, TURN
+#   docker compose -f deploy/docker-compose.yml --profile pbx up -d   # zusätzlich eingebaute PBX (Asterisk)
+#
+# Geheimnisse in deploy/.env setzen (siehe .env.example).
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: telrem
+      POSTGRES_USER: telrem
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-telrem}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  controller:
+    build:
+      context: ..
+      dockerfile: src/TelRem.Controller/Dockerfile
+    restart: unless-stopped
+    depends_on: [postgres]
+    environment:
+      ConnectionStrings__TelRem: "Host=postgres;Database=telrem;Username=telrem;Password=${POSTGRES_PASSWORD:-telrem}"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY in .env setzen}
+      Bootstrap__AdminPassword: ${ADMIN_PASSWORD:?ADMIN_PASSWORD in .env setzen}
+    volumes:
+      - controllerdata:/data
+    ports:
+      - "8080:8080"   # in Produktion hinter einen TLS-Reverse-Proxy (Caddy/Traefik) auf 443 stellen
+
+  coturn:
+    image: coturn/coturn:latest
+    restart: unless-stopped
+    network_mode: host  # TURN braucht einen großen UDP-Portbereich, daher Host-Netzwerk
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+
+  asterisk:
+    profiles: [pbx]
+    image: andrius/asterisk:latest
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./asterisk:/etc/asterisk/telrem:ro
+
+volumes:
+  pgdata:
+  controllerdata:
