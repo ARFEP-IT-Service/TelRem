@@ -45,7 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
             AddHistory(CallDirection.Missed, number, LookupName(number) ?? call.RemoteName, 0, call.AccountId, call.CalledNumber);
         });
         _callTimer.Tick += (_, _) => UpdateCallStatus();
-        _profileTimer.Tick += async (_, _) => { await PollProfileAsync(); await PollCardDavAsync(); await SyncFritzBoxAsync(); await AutoCheckUpdatesAsync(); };
+        _profileTimer.Tick += async (_, _) => { await PollProfileAsync(); await PollCardDavAsync(); await SyncFritzBoxAsync(); await AutoCheckUpdatesAsync(); await InstallPendingUpdateAsync(); };
         Accounts.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasNoAccounts)); RebuildHistoryFilters(); };
         History.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HistoryEmpty)); OnPropertyChanged(nameof(ShowClearHistory)); };
     }

@@ -25,8 +25,8 @@
 - [x] CardDAV-Adressbuch als Kontaktquelle (nur lesend, Abgleich alle 15 Minuten, Zertifikat per Fingerabdruck bestätigen)
 - [ ] CardDAV: Kontakte zurückschreiben, mehrere Adressbücher, Verteilung über den Controller
 - [x] Setup-Datei (Inno Setup, `build/installer.ps1`): Installation pro Benutzer, Update, Deinstallation
-- [x] Update-Hinweis: tägliche Suche bei GitHub nur mit Zustimmung, „Jetzt suchen“, Hinweis mit Aktualisieren /
-      Was ist neu / Später / Überspringen; der Download läuft im Browser, die App installiert nichts selbst
+- [x] Automatische Updates: tägliche Suche bei GitHub nur mit Zustimmung, „Jetzt suchen“; installierte App lädt das
+      Setup, prüft die SHA-256-Prüfsumme, installiert still und startet neu (abschaltbar, dann nur Hinweis)
 - [ ] Signiertes Setup
 
 ## Phase 2 – Controller

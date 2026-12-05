@@ -68,6 +68,16 @@
       </Border>
 
       <!-- Neue Version verfügbar -->
+      <Border Classes="card" Padding="12,10" IsVisible="{Binding IsInstallingUpdate}">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconUpdate}" Width="16" Height="16" Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="{Binding UpdateProgressText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding UpdateProgress}" Height="4" AutomationProperties.Name="Update wird geladen" />
+        </StackPanel>
+      </Border>
+
       <Border Classes="card" Padding="12,10" IsVisible="{Binding UpdateAvailable}">
         <StackPanel Spacing="8">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -76,7 +86,7 @@
           </StackPanel>
           <WrapPanel>
             <Button Content="Aktualisieren" Classes="accent" Margin="0,0,6,4" Command="{Binding OpenUpdateCommand}"
-                    ToolTip.Tip="Öffnet den Download im Browser – TelRem installiert nichts von selbst" />
+                    ToolTip.Tip="Lädt die neue Version, installiert sie und startet TelRem neu" />
             <Button Content="Was ist neu" Margin="0,0,6,4" Command="{Binding OpenReleaseNotesCommand}" />
             <Button Content="Später" Margin="0,0,6,4" Command="{Binding UpdateLaterCommand}" />
             <Button Content="Überspringen" Margin="0,0,0,4" Command="{Binding SkipUpdateCommand}"
@@ -89,7 +99,7 @@
       <Border Classes="card" Padding="12,10" IsVisible="{Binding ShowUpdateQuestion}">
         <StackPanel Spacing="8">
           <TextBlock TextWrapping="Wrap" FontSize="12.5"
-                     Text="Darf TelRem einmal täglich bei GitHub nachsehen, ob es eine neue Version gibt? Es wird nichts automatisch heruntergeladen oder installiert." />
+                     Text="Darf TelRem einmal täglich bei GitHub nachsehen, ob es eine neue Version gibt, und sie automatisch installieren? Beides lässt sich in den Einstellungen ändern." />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Content="Ja, suchen" Command="{Binding AllowUpdateCheckCommand}" AutomationProperties.Name="Updates suchen erlauben" />
             <Button Content="Nein" Classes="accent" Command="{Binding DenyUpdateCheckCommand}" AutomationProperties.Name="Updates suchen ablehnen" />
@@ -537,10 +547,19 @@
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="Nach Updates suchen" />
                   <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Einmal täglich bei GitHub (api.github.com). TelRem lädt nichts herunter und installiert nichts von selbst – es zeigt nur einen Hinweis." />
+                             Text="Einmal täglich bei GitHub (api.github.com)." />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding UpdateCheckEnabled}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
                               AutomationProperties.Name="Nach Updates suchen" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Updates automatisch installieren" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Eine neue Version wird von GitHub geladen, geprüft und installiert; TelRem startet danach neu – nie während eines Gesprächs. Ausgeschaltet erscheint nur ein Hinweis." />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoInstallUpdates}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                              AutomationProperties.Name="Updates automatisch installieren" />
               </Grid>
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="muted" Text="{Binding UpdateStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />

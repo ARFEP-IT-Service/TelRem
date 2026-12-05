@@ -54,6 +54,8 @@ public sealed class ClientSettings
     public Dictionary<Guid, FritzBoxLogin> FritzBoxLogins { get; set; } = [];
     /// <summary>Tägliche Suche nach neuen Versionen: null = noch nicht gefragt, sonst die Antwort des Benutzers.</summary>
     public bool? UpdateCheck { get; set; }
+    /// <summary>Gefundene Updates ohne Nachfrage laden und installieren (nur bei Installation per Setup).</summary>
+    public bool AutoInstallUpdates { get; set; } = true;
     public DateTimeOffset? LastUpdateCheck { get; set; }
     /// <summary>Version, die der Benutzer überspringen möchte.</summary>
     public string? SkippedVersion { get; set; }
@@ -110,6 +112,7 @@ public sealed class SettingsStore
         InternalMaxDigits = s.InternalMaxDigits,
         CallWaiting = s.CallWaiting,
         UpdateCheck = s.UpdateCheck,
+        AutoInstallUpdates = s.AutoInstallUpdates,
         LastUpdateCheck = s.LastUpdateCheck,
         SkippedVersion = s.SkippedVersion,
         VerboseLog = s.VerboseLog,

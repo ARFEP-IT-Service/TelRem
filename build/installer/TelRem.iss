@@ -61,8 +61,20 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Update aus der App heraus (stilles Setup mit /UPDATE=show oder /UPDATE=background): TelRem danach wieder starten
+Filename: "{app}\{#AppExe}"; Parameters: "{code:UpdateStartArgs}"; Flags: nowait; Check: IsAppUpdate
 
 [Code]
+function IsAppUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|}') <> '';
+end;
+
+function UpdateStartArgs(Param: String): String;
+begin
+  if ExpandConstant('{param:UPDATE|}') = 'background' then Result := '--background' else Result := '';
+end;
+
 // Laufende App beenden, damit sich ihre Dateien entfernen lassen – nur die aus diesem Installationsordner,
 // nicht etwa eine zweite Kopie an anderer Stelle.
 procedure StopInstalledApp;

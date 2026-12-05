@@ -45,6 +45,14 @@ public partial class App : Application
             _tray = CreateTray(icon, window, desktop, vm);
             TrayIcon.SetIcons(this, [_tray]);
 
+            // Selbst-Update: Das Setup läuft bereits, die App macht ihm Platz
+            vm.IsWindowVisible = () => window.IsVisible;
+            vm.ExitRequested += () =>
+            {
+                window.AllowClose = true;
+                desktop.Shutdown();
+            };
+
             vm.Initialize();
         }
 

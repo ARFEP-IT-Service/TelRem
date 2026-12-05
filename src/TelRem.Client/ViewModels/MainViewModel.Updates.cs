@@ -4,16 +4,27 @@ using TelRem.Client.Services;
 
 namespace TelRem.Client.ViewModels;
 
-// Update-Hinweis: nur prüfen und anzeigen. TelRem lädt nichts herunter und startet kein Setup.
+// Updates: bei GitHub nachsehen, das Setup laden, prüfen und still installieren. Ohne Setup-Installation
+// (entpacktes ZIP) oder ohne Prüfsumme bleibt es beim Hinweis mit Link in den Browser.
 public sealed partial class MainViewModel
 {
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(24);
 
     private readonly UpdateChecker _updates = new();
     private UpdateInfo? _latest;
+    /// <summary>Ein gefundenes Update wartet auf das Ende des Gesprächs.</summary>
+    private bool _installPending;
+
+    /// <summary>Die App soll sich beenden – das Setup läuft bereits und startet sie danach wieder.</summary>
+    public event Action? ExitRequested;
+    /// <summary>Ist das Hauptfenster gerade sichtbar? Danach richtet sich, wie TelRem nach dem Update startet.</summary>
+    public Func<bool>? IsWindowVisible { get; set; }
 
     /// <summary>Einmal täglich bei GitHub nachsehen (nur mit Zustimmung des Benutzers).</summary>
     [ObservableProperty] private bool _updateCheckEnabled;
+
+    /// <summary>Gefundene Updates ohne Nachfrage installieren.</summary>
+    [ObservableProperty] private bool _autoInstallUpdates;
 
     /// <summary>Die einmalige Frage, ob gesucht werden darf, ist noch offen.</summary>
     [ObservableProperty] private bool _showUpdateQuestion;
@@ -28,6 +39,11 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _updateStatus = "";
     [ObservableProperty] private bool _isCheckingUpdates;
 
+    /// <summary>Das Update wird gerade geladen oder das Setup gestartet.</summary>
+    [ObservableProperty] private bool _isInstallingUpdate;
+    [ObservableProperty] private double _updateProgress;
+    [ObservableProperty] private string _updateProgressText = "";
+
     public string TrayToolTip => (DoNotDisturb, UpdateAvailable) switch
     {
         (true, true) => "TelRem – Nicht stören · Update verfügbar",
@@ -39,7 +55,9 @@ public sealed partial class MainViewModel
     private void InitializeUpdates()
     {
         UpdateCheckEnabled = _settings.UpdateCheck == true;
+        AutoInstallUpdates = _settings.AutoInstallUpdates;
         ShowUpdateQuestion = _settings.UpdateCheck is null;
+        UpdateChecker.CleanDownloads();
         _ = AutoCheckUpdatesAsync();
     }
 
@@ -50,6 +68,14 @@ public sealed partial class MainViewModel
         _settings.UpdateCheck = value;
         _store.Save(_settings);
         if (value) _ = AutoCheckUpdatesAsync();
+    }
+
+    partial void OnAutoInstallUpdatesChanged(bool value)
+    {
+        if (_settings.AutoInstallUpdates == value) return;
+        _settings.AutoInstallUpdates = value;
+        _store.Save(_settings);
+        if (!value) _installPending = false;
     }
 
     [RelayCommand] private void AllowUpdateCheck() => UpdateCheckEnabled = true;
@@ -76,9 +102,10 @@ public sealed partial class MainViewModel
 
     private async Task CheckUpdatesAsync(bool manual)
     {
-        if (IsCheckingUpdates) return;
+        if (IsCheckingUpdates || IsInstallingUpdate) return;
         IsCheckingUpdates = true;
         if (manual) UpdateStatus = "Suche …";
+        var install = false;
         try
         {
             var latest = await _updates.GetLatestAsync();
@@ -88,6 +115,7 @@ public sealed partial class MainViewModel
             if (latest is null || !UpdateChecker.IsNewer(latest.Version, UpdateChecker.CurrentVersion))
             {
                 _latest = null;
+                _installPending = false;
                 UpdateAvailable = false;
                 UpdateStatus = $"TelRem {UpdateChecker.CurrentVersion.ToString(3)} ist aktuell.";
                 return;
@@ -97,7 +125,9 @@ public sealed partial class MainViewModel
             UpdateTitle = $"TelRem {latest.Version.ToString(3)} ist verfügbar";
             UpdateStatus = $"{UpdateTitle} (installiert: {UpdateChecker.CurrentVersion.ToString(3)}).";
             // Eine übersprungene Version meldet sich bei der täglichen Suche nicht wieder
-            UpdateAvailable = manual || _settings.SkippedVersion != latest.Version.ToString();
+            var wanted = manual || _settings.SkippedVersion != latest.Version.ToString();
+            install = wanted && AutoInstallUpdates && CanSelfInstall(latest);
+            UpdateAvailable = wanted && !install;
         }
         catch (UpdateException ex)
         {
@@ -105,13 +135,84 @@ public sealed partial class MainViewModel
             if (manual) UpdateStatus = $"Suche nicht möglich: {ex.Message}";
         }
         finally { IsCheckingUpdates = false; }
+
+        if (install)
+        {
+            _installPending = true;
+            await InstallPendingUpdateAsync();
+        }
     }
 
-    /// <summary>Öffnet den Download im Browser; installiert wird vom Benutzer, nicht von der App.</summary>
+    /// <summary>Selbst installieren kann nur eine per Setup installierte App, und nur mit Prüfsumme von GitHub.</summary>
+    private static bool CanSelfInstall(UpdateInfo update) => UpdateChecker.IsInstalled && update.CanInstall;
+
+    /// <summary>Installiert ein wartendes Update, sobald kein Gespräch läuft (wird auch vom Zeitgeber aufgerufen).</summary>
+    private async Task InstallPendingUpdateAsync()
+    {
+        if (!_installPending || _latest is null) return;
+        if (InCall)
+        {
+            UpdateStatus = $"{UpdateTitle} – wird nach dem Gespräch installiert.";
+            return;
+        }
+        _installPending = false;
+        await InstallUpdateAsync(_latest);
+    }
+
+    /// <summary>Lädt das Setup, prüft es, startet es still und beendet die App; das Setup startet sie danach wieder.</summary>
+    private async Task InstallUpdateAsync(UpdateInfo update)
+    {
+        if (IsInstallingUpdate) return;
+        if (InCall)
+        {
+            Status = "Das Update wird nicht während eines Gesprächs installiert.";
+            return;
+        }
+        IsInstallingUpdate = true;
+        UpdateAvailable = false;
+        UpdateProgress = 0;
+        var name = $"TelRem {update.Version.ToString(3)}";
+        UpdateProgressText = $"{name} wird geladen …";
+        try
+        {
+            var progress = new Progress<double>(p =>
+            {
+                UpdateProgress = p;
+                UpdateProgressText = $"{name} wird geladen … {p:P0}";
+            });
+            var setup = await _updates.DownloadSetupAsync(update, progress);
+            if (InCall)
+            {
+                // Inzwischen wird telefoniert: nicht unterbrechen, später erneut versuchen
+                _installPending = true;
+                UpdateStatus = $"{UpdateTitle} – wird nach dem Gespräch installiert.";
+                return;
+            }
+            UpdateProgress = 1;
+            UpdateProgressText = $"{name} wird installiert – TelRem startet gleich neu.";
+            UpdateStatus = UpdateProgressText;
+            UpdateChecker.StartSetup(setup, background: IsWindowVisible?.Invoke() != true);
+            ExitRequested?.Invoke();
+        }
+        catch (Exception ex) when (ex is UpdateException or System.ComponentModel.Win32Exception)
+        {
+            UpdateStatus = $"Update nicht möglich: {ex.Message}";
+            Status = UpdateStatus;
+            UpdateAvailable = true;   // der Hinweis bleibt, damit es erneut versucht werden kann
+        }
+        finally { IsInstallingUpdate = false; }
+    }
+
+    /// <summary>"Aktualisieren": installierte App aktualisiert sich selbst; sonst öffnet sich die Seite der Version im Browser.</summary>
     [RelayCommand]
-    private void OpenUpdate()
+    private async Task OpenUpdateAsync()
     {
         if (_latest is not { } latest) return;
+        if (CanSelfInstall(latest))
+        {
+            await InstallUpdateAsync(latest);
+            return;
+        }
         if (UpdateChecker.IsInstalled && latest.SetupUrl is { } setup)
         {
             UpdateChecker.OpenInBrowser(setup);
@@ -143,6 +244,7 @@ public sealed partial class MainViewModel
             _settings.SkippedVersion = latest.Version.ToString();
             _store.Save(_settings);
         }
+        _installPending = false;
         UpdateAvailable = false;
     }
 }

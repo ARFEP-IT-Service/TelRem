@@ -54,8 +54,11 @@ Fertige Pakete stehen unter [Releases](https://github.com/ARFEP-IT-Service/TelRe
 
 **Updates:** TelRem kann einmal täglich bei GitHub (`api.github.com`) nachsehen, ob es eine neue Version gibt – nur
 nach ausdrücklicher Zustimmung (einmalige Frage beim ersten Start, jederzeit änderbar unter *Einstellungen*, dort auch
-„Jetzt suchen“). Gibt es eine, erscheint ein Hinweis; „Aktualisieren“ öffnet den Download im Browser. TelRem lädt
-selbst nichts herunter und startet kein Setup.
+„Jetzt suchen“). Eine per Setup installierte App aktualisiert sich dann selbst: Sie lädt das Setup aus den Releases
+dieses Repositorys, vergleicht es mit der SHA-256-Prüfsumme, die GitHub für die Datei angibt, installiert still und
+startet neu – nie während eines Gesprächs. Mit ausgeschaltetem „Updates automatisch installieren“ erscheint stattdessen
+ein Hinweis (Aktualisieren · Was ist neu · Später · Überspringen). Die entpackte ZIP-Variante zeigt immer nur den
+Hinweis und öffnet die Release-Seite im Browser.
 
 Einstellungen und Anrufliste liegen in `%APPDATA%\TelRem` (mit `TELREM_DATA_DIR` änderbar, z. B. für portablen Betrieb).
 
