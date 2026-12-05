@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TelRem.Client/TelRem.Client.csproj" />
+    <Project Path="src/TelRem.Client.Core/TelRem.Client.Core.csproj" />
     <Project Path="src/TelRem.Controller/TelRem.Controller.csproj" />
     <Project Path="src/TelRem.Relay/TelRem.Relay.csproj" />
     <Project Path="src/TelRem.Shared/TelRem.Shared.csproj" />

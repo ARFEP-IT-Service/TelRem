@@ -11,7 +11,9 @@ für Benutzerverwaltung, Provisioning und eingebauter Telefonanlage.
 
 | Pfad | Beschreibung |
 |---|---|
-| `src/TelRem.Client` | Desktop-Softphone (.NET + Avalonia, SIP-Engine: PJSIP) |
+| `src/TelRem.Client` | Softphone für Windows (Start, Infobereich, Setup) |
+| `src/TelRem.Android` | Softphone für Android (Dienst für eingehende Anrufe, Benachrichtigungen, Audio) |
+| `src/TelRem.Client.Core` | Gemeinsamer Kern beider Apps: Oberfläche (.NET + Avalonia), Logik, SIP-Engine (PJSIP) |
 | `src/TelRem.Controller` | Server: Web-Admin + REST-API (ASP.NET Core + PostgreSQL) |
 | `src/TelRem.Relay` | Relay: macht einen Controller hinter NAT ohne Portfreigabe erreichbar |
 | `src/TelRem.Shared` | Gemeinsame API-Verträge (Provisioning-Profile, DTOs, Relay-Protokoll) |
@@ -61,6 +63,28 @@ ein Hinweis (Aktualisieren · Was ist neu · Später · Überspringen). Die entp
 Hinweis und öffnet die Release-Seite im Browser.
 
 Einstellungen und Anrufliste liegen in `%APPDATA%\TelRem` (mit `TELREM_DATA_DIR` änderbar, z. B. für portablen Betrieb).
+
+## Android
+
+Die Handy-App ist dieselbe App mit derselben Oberfläche: Konten, Kontakte (auch CardDAV), Verlauf (auch aus der
+FRITZ!Box), Controller-Anmeldung, Halten, Weiterleiten, Anklopfen, „Nicht stören“.
+
+```powershell
+./build/pjsip/build-pjsip.ps1           # C#-Bindings (einmalig)
+./build/pjsip/build-pjsip-android.ps1   # libpjsua2.so für arm64-v8a und x86_64 (Android-NDK, CMake, Ninja)
+./build/android.ps1                     # erzeugt artifacts/TelRem-<Version>-android-debugkey.apk
+```
+
+Voraussetzungen: .NET-Workload `android`, Android-SDK mit NDK, JDK 17 oder 21. Zum Verteilen mit eigenem Schlüssel:
+`./build/android.ps1 -Keystore <Datei>` (Passwort in `TELREM_KEYSTORE_PASSWORD`). Ab Android 8.
+
+- **Erreichbar im Hintergrund:** Ein Dienst mit dauerhafter Benachrichtigung („TelRem ist bereit“) hält die Anmeldung
+  am SIP-Server. Klingelt es, erscheint die Anruf-Benachrichtigung des Systems mit Annehmen/Ablehnen – auch über dem
+  Sperrbildschirm. Es gibt keinen Push-Dienst: TelRem muss einmal geöffnet worden sein und wird über „Beenden“ in der
+  Benachrichtigung geschlossen. Manche Hersteller beenden Apps im Hintergrund trotzdem – dann TelRem in den
+  Akku-Einstellungen des Handys von der Optimierung ausnehmen.
+- **Unterwegs:** Eine Telefonanlage im eigenen Netz (z. B. FRITZ!Box) ist über Mobilfunk nur per VPN erreichbar.
+- **Noch nicht enthalten:** SIP über TLS, Bluetooth-Headset-Auswahl, Start nach dem Einschalten des Handys.
 
 ## Kontakte
 

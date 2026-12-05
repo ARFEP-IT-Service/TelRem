@@ -122,7 +122,8 @@ public sealed partial class UpdateChecker
             File.AppendAllLines(Path.Combine(AppPaths.DataDir, "opened-urls.txt"), [url]);
             return;
         }
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        if (PlatformHooks.OpenUrl is { } open) open(url);
+        else Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     /// <summary>

@@ -156,6 +156,10 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     // ---- Start mit Windows ----
+    /// <summary>Einstellungen, die es nur am PC gibt (Audiogeräte, Updates, Protokollordner).</summary>
+    public bool IsDesktop => !PlatformHooks.IsMobile;
+    public bool IsMobile => PlatformHooks.IsMobile;
+
     public bool CanAutoStart => AutoStart.IsSupported;
     [ObservableProperty] private bool _startWithWindows = AutoStart.IsEnabled;
 

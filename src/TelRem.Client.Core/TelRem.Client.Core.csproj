@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Gemeinsamer Kern des Softphones: Oberfläche, Ansichtsmodelle, Dienste und SIP-Anbindung.
+       Die Köpfe (TelRem.Client für Windows, TelRem.Android) bringen nur den Start und das Plattformspezifische mit. -->
+  <PropertyGroup>
+    <RootNamespace>TelRem.Client</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TelRem.Shared\TelRem.Shared.csproj" />
+  </ItemGroup>
+
+  <!-- PJSIP: aktiv, sobald build/pjsip/build-pjsip.ps1 die Bindings erzeugt hat; sonst Simulations-Engine -->
+  <PropertyGroup Condition="Exists('Sip\Pjsua2\Generated\Endpoint.cs')">
+    <DefineConstants>$(DefineConstants);HAS_PJSUA2</DefineConstants>
+  </PropertyGroup>
+
+</Project>

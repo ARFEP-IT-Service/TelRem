@@ -127,13 +127,16 @@ public sealed class SettingsStore
     // TODO: Linux/macOS – Secret Service bzw. Keychain verwenden.
     private static string Protect(string plain)
     {
-        if (string.IsNullOrEmpty(plain) || !OperatingSystem.IsWindows()) return plain;
+        if (string.IsNullOrEmpty(plain)) return plain;
+        if (PlatformHooks.Protect is { } protect) return "ks:" + protect(plain);
+        if (!OperatingSystem.IsWindows()) return plain;
         var bytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), null, DataProtectionScope.CurrentUser);
         return "dpapi:" + Convert.ToBase64String(bytes);
     }
 
     private static string Unprotect(string stored)
     {
+        if (stored.StartsWith("ks:") && PlatformHooks.Unprotect is { } unprotect) return unprotect(stored[3..]);
         if (!stored.StartsWith("dpapi:") || !OperatingSystem.IsWindows()) return stored;
         var bytes = ProtectedData.Unprotect(Convert.FromBase64String(stored[6..]), null, DataProtectionScope.CurrentUser);
         return Encoding.UTF8.GetString(bytes);

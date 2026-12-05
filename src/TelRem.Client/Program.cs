@@ -5,9 +5,6 @@ namespace TelRem.Client;
 
 internal static class Program
 {
-    /// <summary>Für die App: weitere Startversuche melden sich hierüber.</summary>
-    public static SingleInstance? Instance { get; private set; }
-
     [STAThread]
     public static void Main(string[] args)
     {
@@ -18,7 +15,7 @@ internal static class Program
             return;
         }
 
-        Instance = instance;
+        App.Instance = instance; // weitere Startversuche melden sich hierüber bei der App
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

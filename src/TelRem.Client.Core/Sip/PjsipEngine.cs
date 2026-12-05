@@ -89,7 +89,9 @@ public sealed partial class PjsipEngine : ISipEngine
             ep.libInit(cfg);
             CreateTransport(pjsip_transport_type_e.PJSIP_TRANSPORT_UDP);
             CreateTransport(pjsip_transport_type_e.PJSIP_TRANSPORT_TCP);
-            CreateTransport(pjsip_transport_type_e.PJSIP_TRANSPORT_TLS);
+            // TLS ist nicht auf jeder Plattform einkompiliert (Android-Build ohne SSL-Bibliothek)
+            try { CreateTransport(pjsip_transport_type_e.PJSIP_TRANSPORT_TLS); }
+            catch (Exception) { }
             ep.libStart();
         }
         else
@@ -348,6 +350,7 @@ public sealed partial class PjsipEngine : ISipEngine
     private void StartTone(bool ring, bool waiting = false)
     {
         StopTone();
+        if (ring && !waiting && Services.PlatformHooks.RingsItself) return; // das Handy klingelt mit seinem eigenen Ton
         try
         {
             if (_tone is null)

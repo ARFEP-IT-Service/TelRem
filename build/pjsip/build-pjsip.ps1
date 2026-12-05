@@ -7,7 +7,7 @@
     2. Kopiert config_site.h
     3. Lädt SWIG (portable) nach native/tools, falls nicht im PATH
     4. Baut die statischen PJSIP-Bibliotheken (Release-Static, /MT) per MSBuild
-    5. Erzeugt C#-Wrapper (src/TelRem.Client/Sip/Pjsua2/Generated) und pjsua2_wrap.cpp per SWIG
+    5. Erzeugt C#-Wrapper (src/TelRem.Client.Core/Sip/Pjsua2/Generated) und pjsua2_wrap.cpp per SWIG
     6. Kompiliert native/out/win-x64/pjsua2.dll
 
     Voraussetzungen: Visual Studio (Build Tools) mit C++-Workload, Git.
@@ -24,7 +24,7 @@ $Native    = Join-Path $Root "native"
 $PjDir     = Join-Path $Native "pjproject"
 $OutDir    = Join-Path $Native "out\win-$Platform"
 $WrapDir   = Join-Path $Native "out\swig"
-$CsOutDir  = Join-Path $Root "src\TelRem.Client\Sip\Pjsua2\Generated"
+$CsOutDir  = Join-Path $Root "src\TelRem.Client.Core\Sip\Pjsua2\Generated"
 $Namespace = "TelRem.Client.Sip.Pjsua2"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }

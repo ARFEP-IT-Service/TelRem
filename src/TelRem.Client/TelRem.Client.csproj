@@ -1,34 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Windows-Kopf des Softphones; alles Gemeinsame liegt in TelRem.Client.Core -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\telrem.ico</ApplicationIcon>
+    <ApplicationIcon>..\TelRem.Client.Core\Assets\telrem.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.*" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.*" />
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <ProjectReference Include="..\TelRem.Client.Core\TelRem.Client.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\TelRem.Shared\TelRem.Shared.csproj" />
-  </ItemGroup>
-
-  <!-- PJSIP: aktiv, sobald build/pjsip/build-pjsip.ps1 die Bindings erzeugt hat; sonst Simulations-Engine -->
-  <PropertyGroup Condition="Exists('Sip\Pjsua2\Generated\Endpoint.cs')">
-    <DefineConstants>$(DefineConstants);HAS_PJSUA2</DefineConstants>
-  </PropertyGroup>
   <ItemGroup Condition="Exists('..\..\native\out\win-x64\pjsua2.dll')">
     <None Include="..\..\native\out\win-x64\pjsua2.dll" Link="pjsua2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>

@@ -156,6 +156,16 @@ public sealed partial class MainViewModel
         if (_primary is { } call && IsCallActive) Try(() => _engine.SetHold(call.Info.CallId, !IsOnHold));
     }
 
+    /// <summary>Handy: Gespräch über den Lautsprecher statt über den Hörer.</summary>
+    [ObservableProperty] private bool _isSpeakerOn;
+
+    [RelayCommand]
+    private void ToggleSpeaker()
+    {
+        IsSpeakerOn = !IsSpeakerOn;
+        PlatformHooks.SetSpeaker?.Invoke(IsSpeakerOn);
+    }
+
     [RelayCommand]
     private void ToggleMute()
     {
@@ -465,6 +475,11 @@ public sealed partial class MainViewModel
         CallState = CallState.Ended;
         UpdateCallStatus();
         if (reason is null) Status = "";
+        if (IsSpeakerOn)
+        {
+            IsSpeakerOn = false;
+            PlatformHooks.SetSpeaker?.Invoke(false);
+        }
         if (IsMuted)
         {
             IsMuted = false;

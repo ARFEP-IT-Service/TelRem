@@ -59,4 +59,13 @@
 - [ ] USB-HID-Headset-Steuerung
 - [ ] SSO (OIDC / Entra ID), LDAP-Kontakte
 - [ ] Linux-/macOS-Builds
+
+## Android
+- [x] Gemeinsamer Kern (`TelRem.Client.Core`) für Windows und Android, PJSIP für arm64-v8a und x86_64
+- [x] Vordergrunddienst, Anruf-Benachrichtigung mit Annehmen/Ablehnen, Klingelton des Handys, Sperrbildschirm
+- [x] Hörer/Lautsprecher, Bildschirm aus am Ohr, Passwörter im Android-Keystore
+- [ ] SIP über TLS (SSL-Bibliothek für PJSIP unter Android)
+- [ ] Bluetooth-Headsets auswählen, Start nach dem Einschalten, Hinweis zur Akku-Optimierung in der App
+- [ ] Push (damit die App nicht dauerhaft laufen muss), Anbindung an die Telefon-App des Systems (ConnectionService)
+- [ ] Oberfläche auf Englisch
 - [ ] Video, Chat (SIP MESSAGE)

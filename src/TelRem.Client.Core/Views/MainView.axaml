@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:TelRem.Client.ViewModels"
-        x:Class="TelRem.Client.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Title="TelRem" Width="380" Height="700" MinWidth="340" MinHeight="600"
-        Background="{DynamicResource BgBrush}">
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TelRem.Client.ViewModels"
+             x:Class="TelRem.Client.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource BgBrush}">
 
-  <Window.Resources>
+
+  <UserControl.Resources>
     <!-- Taste des Wählfelds (Wählen bzw. Tonwahl im Gespräch) -->
     <DataTemplate x:Key="KeyTemplate" x:DataType="vm:DialKey">
       <Button Classes="round" Margin="8,6" Focusable="False"
@@ -22,7 +22,7 @@
     <ItemsPanelTemplate x:Key="KeyPanel">
       <UniformGrid Columns="3" />
     </ItemsPanelTemplate>
-  </Window.Resources>
+  </UserControl.Resources>
 
   <Grid RowDefinitions="Auto,Auto,*,Auto">
 
@@ -492,7 +492,7 @@
           </Border>
 
           <!-- Audio -->
-          <Border Classes="card">
+          <Border Classes="card" IsVisible="{Binding IsDesktop}">
             <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="h" Text="Audiogeräte" VerticalAlignment="Center" />
@@ -543,28 +543,30 @@
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding VerboseLog}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
                               AutomationProperties.Name="Ausführliches Protokoll" />
               </Grid>
-              <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="Nach Updates suchen" />
-                  <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Einmal täglich bei GitHub (api.github.com)." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UpdateCheckEnabled}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
-                              AutomationProperties.Name="Nach Updates suchen" />
-              </Grid>
-              <Grid ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="Updates automatisch installieren" />
-                  <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Eine neue Version wird von GitHub geladen, geprüft und installiert; TelRem startet danach neu – nie während eines Gesprächs. Ausgeschaltet erscheint nur ein Hinweis." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoInstallUpdates}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
-                              AutomationProperties.Name="Updates automatisch installieren" />
-              </Grid>
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="muted" Text="{Binding UpdateStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Content="Jetzt suchen" Margin="8,0,0,0" Command="{Binding CheckForUpdatesCommand}" />
-              </Grid>
+              <StackPanel Spacing="6" IsVisible="{Binding IsDesktop}">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Nach Updates suchen" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Einmal täglich bei GitHub (api.github.com)." />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding UpdateCheckEnabled}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                                AutomationProperties.Name="Nach Updates suchen" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Updates automatisch installieren" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Eine neue Version wird von GitHub geladen, geprüft und installiert; TelRem startet danach neu – nie während eines Gesprächs. Ausgeschaltet erscheint nur ein Hinweis." />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoInstallUpdates}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                                AutomationProperties.Name="Updates automatisch installieren" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="muted" Text="{Binding UpdateStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="Jetzt suchen" Margin="8,0,0,0" Command="{Binding CheckForUpdatesCommand}" />
+                </Grid>
+              </StackPanel>
               <TextBlock Classes="label" Text="Design" />
               <ComboBox AutomationProperties.Name="Design" ItemsSource="{x:Static vm:MainViewModel.Themes}" SelectedItem="{Binding SelectedTheme}" />
             </StackPanel>
@@ -577,7 +579,7 @@
                 <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
                 <TextBlock Classes="muted" Text="{Binding EngineName, StringFormat='Telefonie: {0}'}" />
               </StackPanel>
-              <Button Grid.Column="1" Content="Protokolle" Command="{Binding OpenLogFolderCommand}" />
+              <Button Grid.Column="1" Content="Protokolle" Command="{Binding OpenLogFolderCommand}" IsVisible="{Binding IsDesktop}" />
             </Grid>
           </Border>
         </StackPanel>
@@ -585,7 +587,7 @@
 
       <!-- ===== Konto anlegen / bearbeiten (über den Einstellungen) ===== -->
       <Border Background="{DynamicResource BgBrush}" IsVisible="{Binding IsEditingAccount}">
-        <ScrollViewer>
+        <ScrollViewer x:Name="AccountEditorScroll">
           <StackPanel Margin="12,6,12,16" Spacing="12">
             <Grid ColumnDefinitions="Auto,*">
               <Button Classes="round tool" Command="{Binding CancelEditAccountCommand}" AutomationProperties.Name="Zurück" ToolTip.Tip="Zurück">
@@ -773,6 +775,12 @@
               <TextBlock Classes="muted" Text="Weiterleiten" HorizontalAlignment="Center" />
             </StackPanel>
           </UniformGrid>
+          <StackPanel Spacing="6" HorizontalAlignment="Center" IsVisible="{Binding IsMobile}">
+            <ToggleButton Classes="round" IsChecked="{Binding IsSpeakerOn, Mode=OneWay}" Command="{Binding ToggleSpeakerCommand}" AutomationProperties.Name="Lautsprecher">
+              <PathIcon Data="{StaticResource IconSpeaker}" />
+            </ToggleButton>
+            <TextBlock Classes="muted" Text="Lautsprecher" HorizontalAlignment="Center" />
+          </StackPanel>
         </StackPanel>
 
         <!-- Tonwahl -->
@@ -826,4 +834,4 @@
       </Panel>
     </Grid>
   </Grid>
-</Window>
+</UserControl>

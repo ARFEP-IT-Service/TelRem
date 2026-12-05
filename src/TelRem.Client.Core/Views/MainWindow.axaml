@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TelRem.Client.ViewModels"
+        xmlns:views="using:TelRem.Client.Views"
+        x:Class="TelRem.Client.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="TelRem" Width="380" Height="700" MinWidth="340" MinHeight="600"
+        Background="{DynamicResource BgBrush}">
+
+  <!-- Der gesamte Inhalt ist die Ansicht, die auch die Handy-App zeigt -->
+  <views:MainView x:Name="View" />
+</Window>

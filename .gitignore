@@ -25,7 +25,7 @@ keys/
 *.db-wal
 
 # Von SWIG erzeugte PJSIP-Bindings
-src/TelRem.Client/Sip/Pjsua2/Generated/
+src/TelRem.Client.Core/Sip/Pjsua2/Generated/
 
 # Lokale Werkzeug- und Assistenzdateien
 CLAUDE.md

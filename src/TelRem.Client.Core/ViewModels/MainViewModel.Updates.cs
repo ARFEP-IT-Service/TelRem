@@ -54,6 +54,7 @@ public sealed partial class MainViewModel
 
     private void InitializeUpdates()
     {
+        if (PlatformHooks.IsMobile) return; // auf dem Handy kommen Updates über die APK bzw. den Store
         UpdateCheckEnabled = _settings.UpdateCheck == true;
         AutoInstallUpdates = _settings.AutoInstallUpdates;
         ShowUpdateQuestion = _settings.UpdateCheck is null;
@@ -95,6 +96,7 @@ public sealed partial class MainViewModel
     /// <summary>Tägliche Suche – nur mit Zustimmung und höchstens einmal in 24 Stunden.</summary>
     private async Task AutoCheckUpdatesAsync()
     {
+        if (PlatformHooks.IsMobile) return;
         if (_settings.UpdateCheck != true) return;
         if (_settings.LastUpdateCheck is { } last && DateTimeOffset.Now - last < UpdateInterval) return;
         await CheckUpdatesAsync(manual: false);

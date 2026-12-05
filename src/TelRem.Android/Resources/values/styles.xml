@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="telrem_green">#16A34A</color>
+  <color name="telrem_background">#121418</color>
+
+  <!-- Ohne Titelleiste; der dunkle Hintergrund steht, bis die Oberfläche gezeichnet ist -->
+  <style name="TelRem.Theme" parent="@style/Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowBackground">@color/telrem_background</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

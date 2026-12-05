@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Android-Kopf des Softphones; Oberfläche und Logik kommen aus TelRem.Client.Core.
+       Bauen: build/android.ps1 (braucht die .NET-Workload "android" und build/pjsip/build-pjsip-android.ps1). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <RootNamespace>TelRem.Mobile</RootNamespace>
+    <ApplicationId>de.arfep.telrem</ApplicationId>
+    <ApplicationTitle>TelRem</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Dieselbe HTTP-Schicht wie unter Windows: Zertifikatsprüfung für CardDAV und FRITZ!Box verhält sich gleich -->
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="11.3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TelRem.Client.Core\TelRem.Client.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Lizenztexte gehören ins Paket (mit PJSIP wird die APK unter der GPL weitergegeben) -->
+  <ItemGroup>
+    <AndroidAsset Include="..\..\LICENSE" Link="Assets\LICENSE.txt" />
+    <AndroidAsset Include="..\..\THIRD_PARTY_NOTICES.md" Link="Assets\THIRD_PARTY_NOTICES.md" />
+    <AndroidAsset Include="..\..\native\pjproject-android\COPYING" Link="Assets\LICENSE-PJSIP-GPL.txt"
+                  Condition="Exists('..\..\native\pjproject-android\COPYING')" />
+  </ItemGroup>
+
+  <!-- PJSIP je Architektur (build/pjsip/build-pjsip-android.ps1); ohne die Bibliothek läuft die App im Simulationsmodus -->
+  <ItemGroup>
+    <AndroidNativeLibrary Include="..\..\native\out\android\arm64-v8a\libpjsua2.so" Abi="arm64-v8a"
+                          Condition="Exists('..\..\native\out\android\arm64-v8a\libpjsua2.so')" />
+    <AndroidNativeLibrary Include="..\..\native\out\android\x86_64\libpjsua2.so" Abi="x86_64"
+                          Condition="Exists('..\..\native\out\android\x86_64\libpjsua2.so')" />
+  </ItemGroup>
+
+</Project>
