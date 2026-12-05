@@ -59,12 +59,42 @@
       <Border Background="{DynamicResource DangerBrush}" CornerRadius="10" Padding="12,8" IsVisible="{Binding DoNotDisturb}">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="Nicht stören ist an" Foreground="White" FontWeight="SemiBold" FontSize="13" />
-            <TextBlock Text="Anrufer hören „besetzt“, verpasste Anrufe stehen im Verlauf." Foreground="White" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding DndTitle}" Foreground="White" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding DndInfoText}" Foreground="White" FontSize="12" TextWrapping="Wrap" />
           </StackPanel>
           <Button Grid.Column="1" Content="Ausschalten" Margin="8,0,0,0" Command="{Binding ToggleDoNotDisturbCommand}"
                   AutomationProperties.Name="Nicht stören ausschalten" />
         </Grid>
+      </Border>
+
+      <!-- Neue Version verfügbar -->
+      <Border Classes="card" Padding="12,10" IsVisible="{Binding UpdateAvailable}">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconUpdate}" Width="16" Height="16" Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="{Binding UpdateTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+          <WrapPanel>
+            <Button Content="Aktualisieren" Classes="accent" Margin="0,0,6,4" Command="{Binding OpenUpdateCommand}"
+                    ToolTip.Tip="Öffnet den Download im Browser – TelRem installiert nichts von selbst" />
+            <Button Content="Was ist neu" Margin="0,0,6,4" Command="{Binding OpenReleaseNotesCommand}" />
+            <Button Content="Später" Margin="0,0,6,4" Command="{Binding UpdateLaterCommand}" />
+            <Button Content="Überspringen" Margin="0,0,0,4" Command="{Binding SkipUpdateCommand}"
+                    ToolTip.Tip="Diese Version nicht mehr von selbst melden" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Einmalige Frage: darf nach Updates gesucht werden? -->
+      <Border Classes="card" Padding="12,10" IsVisible="{Binding ShowUpdateQuestion}">
+        <StackPanel Spacing="8">
+          <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                     Text="Darf TelRem einmal täglich bei GitHub nachsehen, ob es eine neue Version gibt? Es wird nichts automatisch heruntergeladen oder installiert." />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Ja, suchen" Command="{Binding AllowUpdateCheckCommand}" AutomationProperties.Name="Updates suchen erlauben" />
+            <Button Content="Nein" Classes="accent" Command="{Binding DenyUpdateCheckCommand}" AutomationProperties.Name="Updates suchen ablehnen" />
+          </StackPanel>
+        </StackPanel>
       </Border>
       </StackPanel>
     </Border>
@@ -113,10 +143,13 @@
           </StackPanel>
         </Panel>
 
+        <!-- Ohne Konto gibt es nichts zu wählen: Tasten ausblenden, damit der Hinweis oben Platz hat -->
         <ItemsControl Grid.Row="1" ItemsSource="{x:Static vm:MainViewModel.Keys}" HorizontalAlignment="Center"
+                      IsVisible="{Binding !HasNoAccounts}"
                       ItemTemplate="{StaticResource KeyTemplate}" ItemsPanel="{StaticResource KeyPanel}" />
 
         <Button Grid.Row="2" Classes="round call big" Margin="0,14,0,18" HorizontalAlignment="Center"
+                IsVisible="{Binding !HasNoAccounts}"
                 Command="{Binding CallCommand}" AutomationProperties.Name="Anrufen" ToolTip.Tip="Anrufen (Enter)">
           <PathIcon Data="{StaticResource IconPhone}" />
         </Button>
@@ -478,6 +511,41 @@
               </Grid>
               <TextBlock Classes="muted" TextWrapping="Wrap"
                          Text="Das Schließen-Kreuz lässt TelRem im Infobereich weiterlaufen. Beenden: Rechtsklick auf das Symbol neben der Uhr." />
+              <TextBlock Classes="label" Text="„Nicht stören“ gilt für" />
+              <ComboBox AutomationProperties.Name="Nicht stören gilt für" ItemsSource="{x:Static vm:MainViewModel.DndScopes}" SelectedItem="{Binding DndScope}" />
+              <TextBlock Classes="label" Text="Interne Nummern haben höchstens so viele Ziffern" />
+              <ComboBox AutomationProperties.Name="Ziffern interner Nummern" ItemsSource="{x:Static vm:MainViewModel.InternalDigitOptions}" SelectedItem="{Binding InternalDigits}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Intern sind außerdem Nummern, die mit * oder # beginnen (z. B. **620 an der FritzBox), und Anrufer mit Namen statt Nummer." />
+              <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Anklopfen" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Zweiten Anruf während eines Gesprächs anzeigen. Aus: Anrufer hören „besetzt“." />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CallWaitingEnabled}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                              AutomationProperties.Name="Anklopfen" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Ausführliches Protokoll" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Schreibt den gesamten SIP-Verkehr mit. Nur zur Fehlersuche einschalten – die Datei wird schnell groß." />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding VerboseLog}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                              AutomationProperties.Name="Ausführliches Protokoll" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Nach Updates suchen" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Einmal täglich bei GitHub (api.github.com). TelRem lädt nichts herunter und installiert nichts von selbst – es zeigt nur einen Hinweis." />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UpdateCheckEnabled}" OnContent="" OffContent="" MinWidth="0" Margin="12,0,0,0"
+                              AutomationProperties.Name="Nach Updates suchen" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="muted" Text="{Binding UpdateStatus}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Jetzt suchen" Margin="8,0,0,0" Command="{Binding CheckForUpdatesCommand}" />
+              </Grid>
               <TextBlock Classes="label" Text="Design" />
               <ComboBox AutomationProperties.Name="Design" ItemsSource="{x:Static vm:MainViewModel.Themes}" SelectedItem="{Binding SelectedTheme}" />
             </StackPanel>
@@ -604,7 +672,41 @@
     <Grid Grid.Row="0" Grid.RowSpan="4" RowDefinitions="Auto,*,Auto" Background="{DynamicResource BgBrush}" IsVisible="{Binding InCall}">
 
       <!-- Gesprächspartner -->
-      <StackPanel Grid.Row="0" Margin="24,36,24,0" Spacing="6">
+      <StackPanel Grid.Row="0" Margin="24,14,24,0" Spacing="6">
+        <!-- Ein weiterer Anrufer klopft an -->
+        <Border Classes="card" Padding="12,8" IsVisible="{Binding HasWaitingCall}">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="muted" Text="Klopft an" />
+              <TextBlock Text="{Binding WaitingCaller}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" Text="{Binding WaitingCalledInfo}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding WaitingCalledInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="round hangup" Width="38" Height="38" CornerRadius="19" Margin="8,0"
+                    Command="{Binding RejectWaitingCommand}" AutomationProperties.Name="Anklopfenden ablehnen" ToolTip.Tip="Ablehnen">
+              <PathIcon Data="{StaticResource IconHangup}" Width="17" Height="17" />
+            </Button>
+            <Button Grid.Column="2" Classes="round call" Width="38" Height="38" CornerRadius="19"
+                    Command="{Binding AnswerWaitingCommand}" AutomationProperties.Name="Anklopfenden annehmen"
+                    ToolTip.Tip="Annehmen – das laufende Gespräch wird gehalten">
+              <PathIcon Data="{StaticResource IconPhone}" Width="17" Height="17" />
+            </Button>
+          </Grid>
+        </Border>
+        <!-- Zweites, gehaltenes Gespräch -->
+        <Border Classes="card" Padding="12,8" IsVisible="{Binding HasOtherCall}">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="muted" Text="Gehalten" />
+              <TextBlock Text="{Binding OtherCallTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Wechseln" Margin="8,0" Command="{Binding SwapCallsCommand}"
+                    ToolTip.Tip="Zu diesem Gespräch wechseln, das andere halten" />
+            <Button Grid.Column="2" Content="Verbinden" Command="{Binding JoinCallsCommand}"
+                    ToolTip.Tip="Beide Gesprächspartner miteinander verbinden und selbst auflegen" />
+          </Grid>
+        </Border>
+        <Border Height="14" />
         <Border Width="92" Height="92" CornerRadius="46" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,10"
                 IsVisible="{Binding !ShowKeypad}">
           <TextBlock Text="{Binding CallInitials}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
@@ -614,6 +716,9 @@
                    TextTrimming="CharacterEllipsis" MaxWidth="320" />
         <TextBlock Classes="muted" Text="{Binding CallSubtitle}" FontSize="13.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
                    IsVisible="{Binding CallSubtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <!-- Auf welche der eigenen Rufnummern der Anruf kam -->
+        <TextBlock Classes="muted" Text="{Binding CalledInfo}" FontSize="13.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding CalledInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Text="{Binding CallStatusText}" FontSize="16" HorizontalAlignment="Center" Margin="0,6,0,0"
                    Foreground="{DynamicResource AccentBrush}" />
       </StackPanel>
@@ -662,7 +767,8 @@
         <Border Classes="card" IsVisible="{Binding IsTransferring}" Margin="24,0" VerticalAlignment="Center">
           <StackPanel Spacing="8">
             <TextBlock Classes="h" Text="Gespräch weiterleiten" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Das Gespräch wird direkt an die Nummer übergeben und hier beendet." />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="„Übergeben“ gibt das Gespräch sofort ab. „Erst anrufen“ hält es, ruft die Nummer an – danach kannst du wechseln oder beide verbinden." />
             <TextBox AutomationProperties.Name="Weiterleiten an" Text="{Binding TransferTarget}" Watermark="Nummer oder Nebenstelle">
               <TextBox.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding TransferCommand}" />
@@ -670,6 +776,7 @@
             </TextBox>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
               <Button Content="Abbrechen" Command="{Binding ToggleTransferCommand}" />
+              <Button Content="Erst anrufen" Command="{Binding ConsultCommand}" IsEnabled="{Binding CanConsult}" />
               <Button Content="Übergeben" Classes="accent" Command="{Binding TransferCommand}" />
             </StackPanel>
           </StackPanel>

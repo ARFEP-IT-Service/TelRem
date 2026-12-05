@@ -23,10 +23,16 @@ function Publish($project, $name, [switch]$Portable) {
 
     Write-Host "`n==> $name $version" -ForegroundColor Cyan
     Remove-Item $dir, $zip -Recurse -Force -ErrorAction SilentlyContinue
-    if ($Portable) { dotnet publish $project -c Release -o $dir --nologo -v quiet }
-    else { dotnet publish $project -c Release -r win-x64 --self-contained true -o $dir --nologo -v quiet }
+    # Keine Debug-Daten und keine Pfade dieses Rechners in den Programmdateien
+    $neutral = @("-p:DebugType=none", "-p:DebugSymbols=false", "-p:PathMap=$Root=/_/")
+    if ($Portable) { dotnet publish $project -c Release -o $dir --nologo -v quiet @neutral | Out-Host }
+    else { dotnet publish $project -c Release -r win-x64 --self-contained true -o $dir --nologo -v quiet @neutral | Out-Host }
     if ($LASTEXITCODE) { throw "dotnet publish fehlgeschlagen: $name" }
     Get-ChildItem $dir -Filter *.pdb -Recurse | Remove-Item
+    Copy-Item (Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD_PARTY_NOTICES.md") $dir
+    # Ein Client mit PJSIP wird unter der GPL weitergegeben -> deren Text gehört ins Paket
+    $gpl = Join-Path $Root "native\pjproject\COPYING"
+    if ((Test-Path (Join-Path $dir "pjsua2.dll")) -and (Test-Path $gpl)) { Copy-Item $gpl (Join-Path $dir "LICENSE-PJSIP-GPL.txt") }
     Compress-Archive -Path "$dir\*" -DestinationPath $zip
     Write-Host ("    {0}  ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
     return $dir

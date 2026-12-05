@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using TelRem.Client.Services;
 using TelRem.Client.ViewModels;
 
 namespace TelRem.Client.Views;
@@ -49,7 +50,7 @@ public partial class CallWidgetWindow : CornerPopup
     {
         // Weiterleiten geöffnet: gleich ins Feld schreiben können
         if (e.PropertyName == nameof(MainViewModel.IsTransferring) && _vm is { IsTransferring: true })
-            Dispatcher.UIThread.Post(() => { Activate(); TransferBox.Focus(); }, DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(() => { if (!AppPaths.Quiet) Activate(); TransferBox.Focus(); }, DispatcherPriority.Input);
     }
 
     private void OnOpenMain(object? sender, RoutedEventArgs e) => OpenMainRequested?.Invoke(this, EventArgs.Empty);

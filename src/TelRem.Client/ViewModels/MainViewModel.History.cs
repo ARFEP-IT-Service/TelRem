@@ -105,10 +105,10 @@ public sealed partial class MainViewModel
         RefreshHistory();
     }
 
-    private void AddHistory(CallDirection direction, string number, string? name, int seconds, Guid accountId)
+    private void AddHistory(CallDirection direction, string number, string? name, int seconds, Guid accountId, string? calledNumber = null)
     {
         var label = Accounts.FirstOrDefault(a => a.Config.Id == accountId)?.Label;
-        _allHistory.Insert(0, new CallRecord(DateTimeOffset.Now, direction, number, name, seconds, accountId, label));
+        _allHistory.Insert(0, new CallRecord(DateTimeOffset.Now, direction, number, name, seconds, accountId, label, calledNumber));
         if (_allHistory.Count > HistoryStore.MaxEntries) _allHistory.RemoveRange(HistoryStore.MaxEntries, _allHistory.Count - HistoryStore.MaxEntries);
         SaveHistory();
         RefreshHistory();

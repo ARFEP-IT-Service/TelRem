@@ -13,15 +13,21 @@
 - [x] Start mit Windows im Hintergrund (`--background`), nur eine Instanz pro Datenordner
 - [x] Wählen per Tastatur ohne Klick ins Feld (Ziffern, Enter, Rücktaste; im Gespräch als Tonwahl)
 - [x] Nicht stören: Anrufer hören „besetzt“ (486), Eintrag als verpasst; Schalter im Fenster und im Tray-Menü
+- [x] Nicht stören wahlweise nur für externe Anrufe (interne Nebenstellen klingeln weiter)
+- [x] Anzeige der gewählten eigenen Rufnummer bei eingehenden Anrufen und im Verlauf (Konten mit mehreren Nummern)
 - [x] Kleine Fenster unten rechts für klingelnden Anruf und laufendes Gespräch (Stumm, Halten, Weiterleiten, Auflegen), verschiebbar; nur solange das Hauptfenster nicht im Vordergrund ist
 - [x] Verteilbares Paket (`build/publish.ps1`, ZIP ohne .NET-Installation)
 - [ ] Opus-Codec (libopus)
-- [ ] Anklopfen, Makeln, Weiterleiten mit Rückfrage, Konferenz
+- [x] Anklopfen (abschaltbar), Makeln zwischen zwei Gesprächen, Rückfrage und Verbinden beider Gesprächspartner
+- [x] Protokoll ohne SIP-Mitschnitt als Standard; ausführliches Protokoll zuschaltbar
+- [ ] Dreierkonferenz
 - [x] Kontakte: eigene und zentrales Telefonbuch, Suche, Namensanzeige bei Anrufen und im Verlauf
 - [x] CardDAV-Adressbuch als Kontaktquelle (nur lesend, Abgleich alle 15 Minuten, Zertifikat per Fingerabdruck bestätigen)
 - [ ] CardDAV: Kontakte zurückschreiben, mehrere Adressbücher, Verteilung über den Controller
 - [x] Setup-Datei (Inno Setup, `build/installer.ps1`): Installation pro Benutzer, Update, Deinstallation
-- [ ] Signiertes Setup, automatische Updates
+- [x] Update-Hinweis: tägliche Suche bei GitHub nur mit Zustimmung, „Jetzt suchen“, Hinweis mit Aktualisieren /
+      Was ist neu / Später / Überspringen; der Download läuft im Browser, die App installiert nichts selbst
+- [ ] Signiertes Setup
 
 ## Phase 2 – Controller
 - [x] API, JWT-Login, Benutzer, SIP-Konten, Provisioning-Endpunkt

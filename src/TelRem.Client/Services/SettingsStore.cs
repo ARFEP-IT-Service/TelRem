@@ -14,6 +14,15 @@ public static class AppPaths
             ? dir
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TelRem");
 
+    /// <summary>
+    /// Stiller Modus für automatisierte Tests (TELREM_TEST_QUIET=1): Fenster liegen außerhalb des Bildschirms,
+    /// nehmen keinen Fokus und es wird kein Ton ausgegeben – damit ein Testlauf den Benutzer nicht stört.
+    /// </summary>
+    public static bool Quiet { get; } = Environment.GetEnvironmentVariable("TELREM_TEST_QUIET") == "1";
+
+    /// <summary>So weit links vom Bildschirm liegen die Fenster im stillen Modus (Pixel).</summary>
+    public const int QuietOffset = 20000;
+
     internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
@@ -43,8 +52,21 @@ public sealed class ClientSettings
     public CardDavSettings? CardDav { get; set; }
     /// <summary>FritzBox-Zugang je SIP-Konto (Konto-ID), um die Anrufliste der Box als Verlauf zu zeigen.</summary>
     public Dictionary<Guid, FritzBoxLogin> FritzBoxLogins { get; set; } = [];
+    /// <summary>Tägliche Suche nach neuen Versionen: null = noch nicht gefragt, sonst die Antwort des Benutzers.</summary>
+    public bool? UpdateCheck { get; set; }
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+    /// <summary>Version, die der Benutzer überspringen möchte.</summary>
+    public string? SkippedVersion { get; set; }
+    /// <summary>Anklopfen: zweiten Anruf während eines Gesprächs anzeigen statt "besetzt" zu melden.</summary>
+    public bool CallWaiting { get; set; } = true;
+    /// <summary>Vollständigen SIP-Verkehr protokollieren (Fehlersuche).</summary>
+    public bool VerboseLog { get; set; }
     /// <summary>Nicht stören bleibt über einen Neustart hinweg an, bis es ausgeschaltet wird.</summary>
     public bool DoNotDisturb { get; set; }
+    /// <summary>Nicht stören nur für externe Anrufer; interne klingeln weiter.</summary>
+    public bool DndExternalOnly { get; set; }
+    /// <summary>Anrufernummern mit höchstens so vielen Ziffern gelten als intern.</summary>
+    public int InternalMaxDigits { get; set; } = 4;
     /// <summary>"System", "Light" oder "Dark".</summary>
     public string Theme { get; set; } = "System";
 }
@@ -84,6 +106,13 @@ public sealed class SettingsStore
         AudioRing = s.AudioRing,
         Theme = s.Theme,
         DoNotDisturb = s.DoNotDisturb,
+        DndExternalOnly = s.DndExternalOnly,
+        InternalMaxDigits = s.InternalMaxDigits,
+        CallWaiting = s.CallWaiting,
+        UpdateCheck = s.UpdateCheck,
+        LastUpdateCheck = s.LastUpdateCheck,
+        SkippedVersion = s.SkippedVersion,
+        VerboseLog = s.VerboseLog,
         FritzBoxLogins = s.FritzBoxLogins.ToDictionary(p => p.Key, p => p.Value with { Password = secret(p.Value.Password) }),
         CardDav = s.CardDav is { } dav ? dav with { Password = secret(dav.Password) } : null,
         LocalAccounts = s.LocalAccounts.Select(a => a with { Password = secret(a.Password) }).ToList(),

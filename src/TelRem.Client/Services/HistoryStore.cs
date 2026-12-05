@@ -5,9 +5,10 @@ namespace TelRem.Client.Services;
 public enum CallDirection { Outgoing, Incoming, Missed }
 
 /// <param name="AccountId">SIP-Konto, über das der Anruf lief; null bei Einträgen aus älteren Versionen.</param>
+/// <param name="CalledNumber">Bei eingehenden Anrufen die gewählte eigene Rufnummer, soweit bekannt.</param>
 /// <param name="AccountLabel">Bezeichnung des Kontos zum Zeitpunkt des Anrufs (bleibt lesbar, wenn das Konto gelöscht wird).</param>
 public sealed record CallRecord(DateTimeOffset Time, CallDirection Direction, string Number, string? Name, int DurationSeconds,
-    Guid? AccountId = null, string? AccountLabel = null);
+    Guid? AccountId = null, string? AccountLabel = null, string? CalledNumber = null);
 
 /// <summary>Anrufliste als JSON-Datei, neueste Einträge zuerst.</summary>
 public sealed class HistoryStore

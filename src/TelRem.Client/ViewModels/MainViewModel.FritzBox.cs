@@ -52,7 +52,7 @@ public sealed partial class MainViewModel
                 {
                     var list = await _fritzBox.FetchAsync(account.Config.Domain, login, account.Config.Username);
                     _boxHistory[id] = list.Calls
-                        .Select(c => new CallRecord(c.Time, c.Direction, c.Number, c.Name ?? LookupName(c.Number), c.DurationSeconds, id, account.Label))
+                        .Select(c => new CallRecord(c.Time, c.Direction, c.Number, c.Name ?? LookupName(c.Number), c.DurationSeconds, id, account.Label, c.CalledNumber))
                         .ToList();
                     _boxStatus[id] = $"Anrufliste der FritzBox · abgeglichen {DateTime.Now:HH:mm}" +
                                      (login.AllDevices || list.OwnDevice is null ? " · alle Telefone" : $" · {list.OwnDevice}");

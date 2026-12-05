@@ -37,9 +37,14 @@ public sealed partial class PjsipEngine : ISipEngine
 
     private volatile bool _doNotDisturb;
     public bool DoNotDisturb { get => _doNotDisturb; set => _doNotDisturb = value; }
+    public bool VerboseLog { get; set; }
+    public bool DndExternalOnly { get; set; }
+    public int InternalMaxDigits { get; set; } = 4;
 
-    public static string LogFile { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TelRem", "pjsip.log");
+    /// <summary>Normalerweise %LOCALAPPDATA%\TelRem; mit eigenem Datenordner (TELREM_DATA_DIR) liegt das Protokoll dort.</summary>
+    public static string LogFile { get; } = Environment.GetEnvironmentVariable("TELREM_DATA_DIR") is { Length: > 0 }
+        ? Path.Combine(Services.AppPaths.DataDir, "pjsip.log")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TelRem", "pjsip.log");
 
     public PjsipEngine()
     {
@@ -71,6 +76,9 @@ public sealed partial class PjsipEngine : ISipEngine
 
             Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
             cfg.logConfig.level = 4;
+            // Vollständige SIP-Nachrichten nur auf Wunsch: bei einer wochenlang laufenden App wüchse die Datei sonst
+            // allein durch die Anmeldungen alle fünf Minuten um mehrere Megabyte pro Tag.
+            cfg.logConfig.msgLogging = VerboseLog ? 1u : 0u;
             cfg.logConfig.consoleLevel = 0;
             cfg.logConfig.filename = LogFile;
             cfg.logConfig.fileFlags = 0; // überschreiben statt anhängen
@@ -204,6 +212,13 @@ public sealed partial class PjsipEngine : ISipEngine
         call.xfer(BuildTargetUri(destination, acc.Config), prm);
     });
 
+    public void TransferToCall(int callId, int targetCallId) => Invoke(() =>
+    {
+        if (!_calls.TryGetValue(callId, out var call) || !_calls.TryGetValue(targetCallId, out var target)) return;
+        using var prm = NewCallParam();
+        call.xferReplaces(target, prm);
+    });
+
     public IReadOnlyList<AudioDevice> GetAudioDevices() => Invoke<IReadOnlyList<AudioDevice>>(() =>
     {
         if (!IsRunning) return [];
@@ -316,6 +331,12 @@ public sealed partial class PjsipEngine : ISipEngine
         var capture = FindDevice(_captureName, input: true);
         var playback = FindDevice(_playbackName, input: false);
 
+        if (Services.AppPaths.Quiet)
+        {
+            adm.setNullDev(); // stiller Testmodus: weder Mikrofon noch Lautsprecher anfassen
+            return;
+        }
+
         // Gerät nur merken, nicht sofort öffnen – PJSIP öffnet es beim ersten Anruf/Ton
         adm.setSndDevMode((uint)pjsua_snd_dev_mode.PJSUA_SND_DEV_NO_IMMEDIATE_OPEN);
         adm.setCaptureDev(capture >= 0 ? capture : DefaultCapture);
@@ -323,7 +344,8 @@ public sealed partial class PjsipEngine : ISipEngine
     }
 
     /// <summary>Spielt einen Ton in Schleife: Klingelton auf dem Klingelgerät, Freizeichen auf dem Lautsprecher.</summary>
-    private void StartTone(bool ring)
+    /// <param name="waiting">Anklopfton: kurzer Doppelton im Hörer statt des Klingeltons, weil schon ein Gespräch läuft.</param>
+    private void StartTone(bool ring, bool waiting = false)
     {
         StopTone();
         try
@@ -335,7 +357,12 @@ public sealed partial class PjsipEngine : ISipEngine
             }
 
             using var tones = new ToneDescVector();
-            if (ring)
+            if (waiting)
+            {
+                tones.Add(new ToneDesc { freq1 = 425, freq2 = 0, on_msec = 200, off_msec = 200 });
+                tones.Add(new ToneDesc { freq1 = 425, freq2 = 0, on_msec = 200, off_msec = 5000 });
+            }
+            else if (ring)
             {
                 // Klingelton: zwei kurze Zweiklang-Töne, dann Pause
                 tones.Add(new ToneDesc { freq1 = 800, freq2 = 640, on_msec = 400, off_msec = 200 });
@@ -347,7 +374,7 @@ public sealed partial class PjsipEngine : ISipEngine
                 tones.Add(new ToneDesc { freq1 = 425, freq2 = 0, on_msec = 1000, off_msec = 4000 });
             }
 
-            var ringDev = ring ? FindDevice(_ringName, input: false) : -1;
+            var ringDev = ring && !waiting ? FindDevice(_ringName, input: false) : -1;
             if (ringDev >= 0 && ringDev != FindDevice(_playbackName, input: false))
             {
                 _ringDevice = new ExtraAudioDevice(ringDev, -1);
@@ -563,7 +590,10 @@ public sealed partial class PjsipEngine : ISipEngine
 
         switch (state)
         {
-            case CallState.Incoming: StartTone(ring: true); break;
+            case CallState.Incoming:
+                var inCall = _calls.Values.Any(c => c != call && !c.Silent && c.LastState is not (null or CallState.Ended));
+                StartTone(ring: true, waiting: inCall);
+                break;
             case CallState.Ringing: StartTone(ring: false); break;
             case CallState.Connected or CallState.OnHold or CallState.Ended: StopTone(); break;
         }
@@ -598,10 +628,15 @@ public sealed partial class PjsipEngine : ISipEngine
         {
             var call = new PjCall(engine, this, prm.callId, new CallInfo(prm.callId, Config.Id, "", null, Incoming: true));
             using (var ci = call.getInfo())
-                call.Info = call.Info with { RemoteUri = ci.remoteUri, RemoteName = ParseDisplayName(ci.remoteUri) };
+                call.Info = call.Info with
+                {
+                    RemoteUri = ci.remoteUri,
+                    RemoteName = ParseDisplayName(ci.remoteUri),
+                    CalledNumber = SipText.CalledNumber(prm.rdata.wholeMsg, Config.Username),
+                };
 
             engine._calls[prm.callId] = call;
-            if (engine.DoNotDisturb)
+            if (SipText.RejectedByDnd(engine.DoNotDisturb, engine.DndExternalOnly, engine.InternalMaxDigits, call.Info.RemoteUri))
             {
                 // Nicht stören: "besetzt" melden, weder klingeln noch die Oberfläche behelligen
                 call.Silent = true;
@@ -654,6 +689,12 @@ public sealed partial class PjsipEngine : ISipEngine
             }
 
             engine.RaiseCall(this, state.Value);
+        }
+
+        /// <summary>Übergabe geglückt: die Gegenstelle spricht jetzt mit dem Ziel, dieses Gespräch hier beenden.</summary>
+        public override void onCallTransferStatus(OnCallTransferStatusParam prm)
+        {
+            if (prm.finalNotify && (int)prm.statusCode / 100 == 2) engine.TryHangup(this);
         }
 
         public override void onCallMediaState(OnCallMediaStateParam prm)

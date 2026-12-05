@@ -50,6 +50,13 @@ Das Setup installiert ohne Administratorrechte, legt einen Startmenü-Eintrag an
 mit Windows ein; eine neuere Version aktualisiert die vorhandene Installation. Alternativ das ZIP entpacken und
 `TelRem.Client.exe` starten – beides läuft ohne installiertes .NET.
 
+Fertige Pakete stehen unter [Releases](https://github.com/ARFEP-IT-Service/TelRem/releases).
+
+**Updates:** TelRem kann einmal täglich bei GitHub (`api.github.com`) nachsehen, ob es eine neue Version gibt – nur
+nach ausdrücklicher Zustimmung (einmalige Frage beim ersten Start, jederzeit änderbar unter *Einstellungen*, dort auch
+„Jetzt suchen“). Gibt es eine, erscheint ein Hinweis; „Aktualisieren“ öffnet den Download im Browser. TelRem lädt
+selbst nichts herunter und startet kein Setup.
+
 Einstellungen und Anrufliste liegen in `%APPDATA%\TelRem` (mit `TELREM_DATA_DIR` änderbar, z. B. für portablen Betrieb).
 
 ## Kontakte
@@ -61,6 +68,8 @@ CardDAV wird nur gelesen. Bei einem selbst ausgestellten Zertifikat zeigt TelRem
 ## Entwickeln und Testen
 
 - `TELREM_SIMULATE=1` startet den Client ohne echte Telefonie. Die Nummer `*1` löst einen eingehenden Anruf aus, `*2` einen verpassten.
+- `TELREM_TEST_QUIET=1` für automatisierte Tests: Fenster liegen außerhalb des Bildschirms, nehmen keinen Fokus, kein Ton.
+- `TELREM_DATA_DIR` trennt Einstellungen, Verlauf und Protokoll einer Testinstanz von der eigenen Installation.
 - Oberflächen im Client sind per UI Automation bedienbar (alle Schaltflächen und Felder haben Namen für Screenreader).
 
 ## Dokumentation

@@ -75,9 +75,8 @@ public partial class App : Application
         };
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName != nameof(MainViewModel.DoNotDisturb)) return;
-            dnd.IsChecked = vm.DoNotDisturb;
-            tray.ToolTipText = vm.DoNotDisturb ? "TelRem – Nicht stören" : "TelRem";
+            if (e.PropertyName == nameof(MainViewModel.DoNotDisturb)) dnd.IsChecked = vm.DoNotDisturb;
+            if (e.PropertyName == nameof(MainViewModel.TrayToolTip)) tray.ToolTipText = vm.TrayToolTip;
         };
         tray.Clicked += (_, _) => ShowWindow(window);
         return tray;

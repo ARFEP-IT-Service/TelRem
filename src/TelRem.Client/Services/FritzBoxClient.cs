@@ -12,7 +12,8 @@ namespace TelRem.Client.Services;
 /// <param name="PinnedCertificate">Fingerabdruck des beim ersten Abruf gesehenen Zertifikats der Box.</param>
 public sealed record FritzBoxLogin(string Username, string Password, bool AllDevices = false, string? PinnedCertificate = null);
 
-public sealed record FritzCall(DateTimeOffset Time, CallDirection Direction, string Number, string? Name, int DurationSeconds, string Device);
+public sealed record FritzCall(DateTimeOffset Time, CallDirection Direction, string Number, string? Name, int DurationSeconds, string Device,
+    string? CalledNumber = null);
 
 public sealed record FritzCallList(List<FritzCall> Calls, string? OwnDevice, string? Certificate);
 
@@ -153,7 +154,9 @@ public sealed class FritzBoxClient
             var number = direction == CallDirection.Outgoing ? Field("Called") : Field("Caller");
             var name = Field("Name");
             calls.Add(new FritzCall(date, direction.Value, number.Length == 0 ? "Unbekannt" : number,
-                name.Length == 0 ? null : name, ParseDuration(Field("Duration")), Field("Device")));
+                name.Length == 0 ? null : name, ParseDuration(Field("Duration")), Field("Device"),
+                // Bei eingehenden Anrufen: welche der eigenen Rufnummern gewählt wurde
+                direction != CallDirection.Outgoing && Field("CalledNumber").Length > 0 ? Field("CalledNumber") : null));
         }
         return calls;
     }

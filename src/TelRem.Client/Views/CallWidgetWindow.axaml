@@ -54,15 +54,26 @@
       </StackPanel>
     </Grid>
 
+    <!-- Zweites, gehaltenes Gespräch -->
+    <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding HasOtherCall}">
+      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <TextBlock Classes="muted" Text="Gehalten:" />
+        <TextBlock Text="{Binding OtherCallTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="Wechseln" Margin="6,0" Command="{Binding SwapCallsCommand}" />
+      <Button Grid.Column="2" Content="Verbinden" Command="{Binding JoinCallsCommand}" />
+    </Grid>
+
     <!-- Weiterleiten: Ziel eingeben -->
-    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsTransferring}">
+    <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding IsTransferring}">
       <TextBox x:Name="TransferBox" AutomationProperties.Name="Weiterleiten an" Text="{Binding TransferTarget}" Watermark="Weiterleiten an Nummer …">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="Enter" Command="{Binding TransferCommand}" />
           <KeyBinding Gesture="Escape" Command="{Binding ToggleTransferCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <Button Grid.Column="1" Content="Übergeben" Classes="accent" Margin="8,0,0,0" Command="{Binding TransferCommand}" />
+      <Button Grid.Column="1" Content="Erst anrufen" Margin="8,0,0,0" Command="{Binding ConsultCommand}" IsEnabled="{Binding CanConsult}" />
+      <Button Grid.Column="2" Content="Übergeben" Classes="accent" Margin="6,0,0,0" Command="{Binding TransferCommand}" />
     </Grid>
   </StackPanel>
 </views:CornerPopup>

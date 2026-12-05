@@ -5,13 +5,15 @@ namespace TelRem.Client.Sip;
 /// <summary>
 /// Engine ohne echtes SIP: simuliert Registrierung und Anrufe, damit sich die Oberfläche ohne
 /// Telefonanlage entwickeln und testen lässt. Die Zielnummer "*1" löst einen eingehenden Anruf aus,
-/// "*2" einen, bei dem der Anrufer nach wenigen Sekunden wieder auflegt (verpasster Anruf).
+/// "*2" einen, bei dem der Anrufer nach wenigen Sekunden wieder auflegt (verpasster Anruf),
+/// "*3" einen internen Anruf (Nebenstelle **621).
 /// </summary>
 public sealed class SimulatedSipEngine : ISipEngine
 {
     /// <summary>Diese Nummer wählen, um nach kurzer Zeit einen eingehenden Anruf zu bekommen.</summary>
     public const string IncomingTestNumber = "*1";
     public const string MissedTestNumber = "*2";
+    public const string InternalTestNumber = "*3";
 
     private readonly Dictionary<Guid, SipAccountConfig> _accounts = [];
     private readonly Dictionary<int, CallInfo> _calls = [];
@@ -22,6 +24,8 @@ public sealed class SimulatedSipEngine : ISipEngine
     public event EventHandler<CallInfo>? IncomingRejected;
 
     public bool DoNotDisturb { get; set; }
+    public bool DndExternalOnly { get; set; }
+    public int InternalMaxDigits { get; set; } = 4;
 
     public void Start(MediaPolicy media, NetworkConfig network) { }
 
@@ -44,10 +48,13 @@ public sealed class SimulatedSipEngine : ISipEngine
         if (!_accounts.TryGetValue(accountId, out var account))
             throw new InvalidOperationException("Unbekanntes Konto.");
 
-        if (destination is IncomingTestNumber or MissedTestNumber)
+        if (destination is IncomingTestNumber or MissedTestNumber or InternalTestNumber)
         {
-            var incoming = new CallInfo(_nextCallId++, accountId, "\"Erika Musterfrau\" <sip:030123456@example.com>", "Erika Musterfrau", Incoming: true);
-            if (DoNotDisturb)
+            // Externer Anruf auf die zweite Rufnummer des Kontos bzw. interner Anruf einer Nebenstelle
+            var incoming = destination == InternalTestNumber
+                ? new CallInfo(_nextCallId++, accountId, "\"Empfang\" <sip:**621@example.com>", "Empfang", Incoming: true)
+                : new CallInfo(_nextCallId++, accountId, "\"Erika Musterfrau\" <sip:030123456@example.com>", "Erika Musterfrau", Incoming: true, CalledNumber: "0551987654");
+            if (SipText.RejectedByDnd(DoNotDisturb, DndExternalOnly, InternalMaxDigits, incoming.RemoteUri))
             {
                 _ = Task.Delay(1500).ContinueWith(_ => IncomingRejected?.Invoke(this, incoming));
                 throw new InvalidOperationException("Simulation: Anruf wird wegen 'Nicht stören' abgewiesen …");
@@ -86,6 +93,14 @@ public sealed class SimulatedSipEngine : ISipEngine
     public void SendDtmf(int callId, string digits) { }
 
     public void Transfer(int callId, string destination) => Hangup(callId);
+
+    public void TransferToCall(int callId, int targetCallId)
+    {
+        Hangup(callId);
+        Hangup(targetCallId);
+    }
+
+    public bool VerboseLog { get; set; }
 
     public IReadOnlyList<AudioDevice> GetAudioDevices() =>
     [

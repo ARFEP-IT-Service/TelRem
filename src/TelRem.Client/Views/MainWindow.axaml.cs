@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using TelRem.Client.Services;
 using TelRem.Client.ViewModels;
 
 namespace TelRem.Client.Views;
@@ -22,6 +23,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (AppPaths.Quiet)
+        {
+            ShowActivated = false;
+            ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new Avalonia.PixelPoint(-AppPaths.QuietOffset, 100);
+            Opacity = 0; // bis zum Verschieben in OnOpened unsichtbar, damit nichts aufblitzt
+        }
         // Tunnel: Tastatureingaben abfangen, bevor sie bei einer zufällig fokussierten Schaltfläche landen
         AddHandler(TextInputEvent, OnWindowTextInput, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
@@ -64,6 +73,15 @@ public partial class MainWindow : Window
         base.OnPropertyChanged(change);
         // Minimieren/Wiederherstellen ändert, ob das Hauptfenster "im Vordergrund" ist
         if (change.Property == WindowStateProperty) Dispatcher.UIThread.Post(UpdatePopups);
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        // Die vor dem Öffnen gesetzte Position übernimmt Windows nicht zuverlässig – hier noch einmal setzen
+        if (!AppPaths.Quiet) return;
+        Position = new Avalonia.PixelPoint(-AppPaths.QuietOffset, 100);
+        Opacity = 1;
     }
 
     protected override void OnClosed(EventArgs e)
@@ -166,7 +184,7 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.Destination) && !_typingInBox)
             Dispatcher.UIThread.Post(() => NumberBox.CaretIndex = NumberBox.Text?.Length ?? 0);
 
-        if (e.PropertyName is nameof(MainViewModel.ShowCallControls) or nameof(MainViewModel.HasIncoming))
+        if (e.PropertyName is nameof(MainViewModel.ShowCallControls) or nameof(MainViewModel.HasRinging))
         {
             if (e.PropertyName == nameof(MainViewModel.ShowCallControls) && !_vm.ShowCallControls)
                 CallWidgetWindow.ResetPosition(); // Gespräch vorbei: das nächste beginnt wieder unten rechts
@@ -179,11 +197,11 @@ public partial class MainWindow : Window
     {
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
+        if (!AppPaths.Quiet) Activate();
     }
 
     /// <summary>Hauptfenster sichtbar und aktiv – dann zeigt es Anruf und Gespräch selbst, ohne zusätzliches Fenster.</summary>
-    private bool InForeground => IsVisible && IsActive && WindowState != WindowState.Minimized;
+    private bool InForeground => IsVisible && WindowState != WindowState.Minimized && (IsActive || AppPaths.Quiet);
 
     /// <summary>
     /// Die kleinen Fenster unten rechts (klingelnder Anruf bzw. laufendes Gespräch) gibt es nur, solange das
@@ -191,10 +209,11 @@ public partial class MainWindow : Window
     /// </summary>
     private void UpdatePopups()
     {
-        var wantIncoming = _vm is { HasIncoming: true } && !InForeground;
+        var wantIncoming = _vm is { HasRinging: true } && !InForeground;
         if (wantIncoming && _incoming is null)
         {
-            _incoming = new IncomingCallWindow { DataContext = _vm };
+            // Klopft jemand während eines Gesprächs an, steht unten schon das Gesprächsfenster: darüber anordnen
+            _incoming = new IncomingCallWindow { DataContext = _vm, StackOffset = _vm is { ShowCallControls: true } ? 150 : 0 };
             _incoming.Closed += (_, _) => _incoming = null;
             _incoming.Show();
         }

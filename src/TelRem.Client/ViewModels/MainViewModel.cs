@@ -28,11 +28,6 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _callTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _profileTimer = new() { Interval = ProfilePollInterval };
     private ClientSettings _settings = new();
-    private CallInfo? _currentCall;
-    private string _currentNumber = "";
-    private string? _currentName;
-    private DateTimeOffset? _connectedAt;
-    private bool _rejected;
     private bool _loadingDevices;
 
     public MainViewModel(ISipEngine engine, SettingsStore store, HistoryStore historyStore, ContactsStore contactsStore, ControllerClient controller)
@@ -47,10 +42,10 @@ public sealed partial class MainViewModel : ObservableObject
         _engine.IncomingRejected += (_, call) => Dispatcher.UIThread.Post(() =>
         {
             var number = FormatUri(call.RemoteUri);
-            AddHistory(CallDirection.Missed, number, LookupName(number) ?? call.RemoteName, 0, call.AccountId);
+            AddHistory(CallDirection.Missed, number, LookupName(number) ?? call.RemoteName, 0, call.AccountId, call.CalledNumber);
         });
         _callTimer.Tick += (_, _) => UpdateCallStatus();
-        _profileTimer.Tick += async (_, _) => { await PollProfileAsync(); await PollCardDavAsync(); await SyncFritzBoxAsync(); };
+        _profileTimer.Tick += async (_, _) => { await PollProfileAsync(); await PollCardDavAsync(); await SyncFritzBoxAsync(); await AutoCheckUpdatesAsync(); };
         Accounts.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasNoAccounts)); RebuildHistoryFilters(); };
         History.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HistoryEmpty)); OnPropertyChanged(nameof(ShowClearHistory)); };
     }
@@ -96,38 +91,43 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasNoAccounts => Accounts.Count == 0;
     public bool HistoryEmpty => History.Count == 0;
 
-    // ---- Laufender Anruf ----
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(InCall), nameof(HasIncoming), nameof(IsCallActive), nameof(IsOnHold), nameof(ShowCallControls))]
-    private CallState _callState = CallState.Idle;
-
-    [ObservableProperty] private bool _isMuted;
-    [ObservableProperty] private string _callTitle = "";
-    [ObservableProperty] private string _callSubtitle = "";
-    [ObservableProperty] private string _callInitials = "";
-    [ObservableProperty] private string _callStatusText = "";
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCallActions))]
-    private bool _showKeypad;
-    [ObservableProperty] private string _dtmfDigits = "";
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCallActions))]
-    private bool _isTransferring;
-    [ObservableProperty] private string _transferTarget = "";
-    /// <summary>Anzeige im Anruf-Fenster: Name bzw. Nummer des Anrufers.</summary>
-    [ObservableProperty] private string _incomingCaller = "";
-
-    public bool InCall => CallState is not (CallState.Idle or CallState.Ended);
-    public bool HasIncoming => CallState == CallState.Incoming;
-    /// <summary>Gespräch steht (verbunden oder gehalten) – Halten, Tastatur und Weiterleiten sind möglich.</summary>
-    public bool IsCallActive => CallState is CallState.Connected or CallState.OnHold;
-    public bool IsOnHold => CallState == CallState.OnHold;
-    public bool ShowCallControls => InCall && !HasIncoming;
-    /// <summary>Die vier Funktionstasten – ausgeblendet, solange Tonwahl oder Weiterleiten offen ist.</summary>
-    public bool ShowCallActions => !ShowKeypad && !IsTransferring;
-
     // ---- Nicht stören ----
-    [ObservableProperty] private bool _doNotDisturb;
+    public static IReadOnlyList<string> DndScopes { get; } = ["Alle Anrufe", "Nur externe Anrufe"];
+    public static IReadOnlyList<int> InternalDigitOptions { get; } = [2, 3, 4, 5, 6];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrayToolTip))]
+    private bool _doNotDisturb;
+
+    /// <summary>Für wen "Nicht stören" gilt.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DndInfoText), nameof(DndTitle))]
+    private string _dndScope = DndScopes[0];
+
+    /// <summary>Anrufernummern mit höchstens so vielen Ziffern gelten als intern (Nebenstellen).</summary>
+    [ObservableProperty] private int _internalDigits = 4;
+
+    public string DndTitle => DndScope == DndScopes[1] ? "Nicht stören ist an – für externe Anrufe" : "Nicht stören ist an";
+    public string DndInfoText => DndScope == DndScopes[1]
+        ? "Externe Anrufer hören „besetzt“ und stehen im Verlauf. Interne Anrufe klingeln weiter."
+        : "Anrufer hören „besetzt“, verpasste Anrufe stehen im Verlauf.";
+
+    partial void OnDndScopeChanged(string value)
+    {
+        var externalOnly = value == DndScopes[1];
+        _engine.DndExternalOnly = externalOnly;
+        if (_settings.DndExternalOnly == externalOnly) return;
+        _settings.DndExternalOnly = externalOnly;
+        _store.Save(_settings);
+    }
+
+    partial void OnInternalDigitsChanged(int value)
+    {
+        _engine.InternalMaxDigits = value;
+        if (_settings.InternalMaxDigits == value) return;
+        _settings.InternalMaxDigits = value;
+        _store.Save(_settings);
+    }
 
     partial void OnDoNotDisturbChanged(bool value)
     {
@@ -138,6 +138,22 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] private void ToggleDoNotDisturb() => DoNotDisturb = !DoNotDisturb;
+
+    // ---- Ausführliches Protokoll ----
+    private bool _verboseLog;
+    /// <summary>Wirkt ab dem nächsten Start der App (die Telefonie wird nur einmal eingerichtet).</summary>
+    public bool VerboseLog
+    {
+        get => _verboseLog;
+        set
+        {
+            if (!SetProperty(ref _verboseLog, value)) return;
+            _settings.VerboseLog = value;
+            _store.Save(_settings);
+            Status = value ? "Ausführliches Protokoll ist ab dem nächsten Start von TelRem aktiv."
+                           : "Ausführliches Protokoll ist ab dem nächsten Start von TelRem aus.";
+        }
+    }
 
     // ---- Start mit Windows ----
     public bool CanAutoStart => AutoStart.IsSupported;
@@ -209,7 +225,15 @@ public sealed partial class MainViewModel : ObservableObject
         _localContacts = _contactsStore.Load();
 
         SelectedTheme = Themes[_settings.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 }];
+        InternalDigits = InternalDigitOptions.Contains(_settings.InternalMaxDigits) ? _settings.InternalMaxDigits : 4;
+        _engine.InternalMaxDigits = InternalDigits;
+        DndScope = DndScopes[_settings.DndExternalOnly ? 1 : 0];
+        _engine.DndExternalOnly = _settings.DndExternalOnly;
         DoNotDisturb = _settings.DoNotDisturb;
+        CallWaitingEnabled = _settings.CallWaiting;
+        _verboseLog = _settings.VerboseLog;
+        OnPropertyChanged(nameof(VerboseLog));
+        _engine.VerboseLog = _settings.VerboseLog;
         IsManaged = _settings.Mode == ClientMode.Managed;
         ControllerUrl = _settings.ControllerUrl ?? "";
         ControllerUser = _settings.ControllerUser ?? "";
@@ -229,6 +253,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         InitializeCardDav();
+        InitializeUpdates();
         _ = SyncFritzBoxAsync();
         RebuildContacts();
         RefreshDevices();
@@ -265,143 +290,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (value != TabSettings) EditingAccount = null; // Formulare gehören zu ihrer Seite
         if (value != TabContacts) EditingContact = null;
-    }
-
-    // ================================================================== Anrufsteuerung
-
-    [RelayCommand]
-    private void Call()
-    {
-        var target = Destination.Trim();
-        if (target.Length == 0) return;
-        if (SelectedAccount is null) { Status = "Kein Konto vorhanden – bitte in den Einstellungen anlegen."; return; }
-        if (InCall) return;
-
-        try
-        {
-            Status = "";
-            _currentNumber = target;
-            _currentName = LookupName(target);
-            _currentCall = _engine.MakeCall(SelectedAccount.Config.Id, target);
-            BeginCall(title: _currentName ?? target, subtitle: _currentName is null ? SelectedAccount.Label : target);
-            CallState = CallState.Calling;
-            UpdateCallStatus();
-        }
-        catch (Exception ex) { Status = Describe(ex); }
-    }
-
-    [RelayCommand]
-    private void Answer() { if (_currentCall is { } c) Try(() => _engine.Answer(c.CallId)); }
-
-    [RelayCommand]
-    private void Hangup()
-    {
-        if (_currentCall is not { } c) return;
-        if (HasIncoming) _rejected = true;
-        Try(() => _engine.Hangup(c.CallId));
-    }
-
-    [RelayCommand]
-    private void ToggleHold()
-    {
-        if (_currentCall is { } c && IsCallActive) Try(() => _engine.SetHold(c.CallId, !IsOnHold));
-    }
-
-    [RelayCommand]
-    private void ToggleMute()
-    {
-        IsMuted = !IsMuted;
-        Try(() => _engine.SetMute(IsMuted));
-    }
-
-    /// <summary>Wählfeld: im Gespräch als Tonwahl (DTMF) senden, sonst an die Nummer anhängen.</summary>
-    [RelayCommand]
-    private void Dial(string digit)
-    {
-        if (InCall)
-        {
-            if (_currentCall is not { } c || !IsCallActive) return;
-            Try(() => _engine.SendDtmf(c.CallId, digit));
-            DtmfDigits += digit;
-        }
-        else
-        {
-            Destination += digit;
-        }
-    }
-
-    [RelayCommand]
-    private void Backspace()
-    {
-        if (Destination.Length > 0) Destination = Destination[..^1];
-    }
-
-    [RelayCommand]
-    private void ToggleKeypad()
-    {
-        ShowKeypad = !ShowKeypad;
-        if (ShowKeypad) IsTransferring = false;
-    }
-
-    [RelayCommand]
-    private void ToggleTransfer()
-    {
-        IsTransferring = !IsTransferring;
-        if (IsTransferring) ShowKeypad = false;
-    }
-
-    [RelayCommand]
-    private void Transfer()
-    {
-        var target = TransferTarget.Trim();
-        if (target.Length == 0 || _currentCall is not { } c) return;
-        Try(() =>
-        {
-            _engine.Transfer(c.CallId, target);
-            Status = $"Gespräch wird an {target} übergeben …";
-        });
-    }
-
-    private void BeginCall(string title, string subtitle)
-    {
-        CallTitle = title;
-        CallSubtitle = subtitle;
-        CallInitials = Initials(title);
-        ShowKeypad = false;
-        IsTransferring = false;
-        DtmfDigits = "";
-        TransferTarget = "";
-        _connectedAt = null;
-        _rejected = false;
-    }
-
-    private void UpdateCallStatus() => CallStatusText = CallState switch
-    {
-        CallState.Calling => "Wählt …",
-        CallState.Ringing => "Klingelt …",
-        CallState.Incoming => "Eingehender Anruf",
-        CallState.OnHold => "Gehalten",
-        CallState.Connected when _connectedAt is { } since => HistoryItem.FormatDuration((int)(DateTimeOffset.Now - since).TotalSeconds),
-        _ => "",
-    };
-
-    /// <summary>"Erika Musterfrau" -> "EM"; Nummern -> "#"</summary>
-    internal static string Initials(string text)
-    {
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => char.IsLetter(w[0])).Take(2).ToList();
-        return words.Count == 0 ? "#" : string.Concat(words.Select(w => char.ToUpperInvariant(w[0])));
-    }
-
-    /// <summary>"sip:0160123@fritz.box" -> "0160123"</summary>
-    private static string FormatUri(string uri)
-    {
-        var s = uri.Trim();
-        var open = s.LastIndexOf('<');
-        if (open >= 0) s = s[(open + 1)..].TrimEnd('>');
-        if (s.StartsWith("sips:", StringComparison.OrdinalIgnoreCase)) s = s[5..];
-        else if (s.StartsWith("sip:", StringComparison.OrdinalIgnoreCase)) s = s[4..];
-        var at = s.IndexOf('@');
-        return at > 0 ? s[..at] : s;
     }
 
     // ================================================================== Konten
@@ -709,75 +597,5 @@ public sealed partial class MainViewModel : ObservableObject
         item.State = e.State;
         if (e.State == RegistrationState.Failed)
             Status = $"{item.Label}: Anmeldung fehlgeschlagen ({e.Reason})";
-    }
-
-    private void HandleCallState(CallStateChangedEventArgs e)
-    {
-        if (e.State == CallState.Incoming)
-        {
-            if (_currentCall is not null && _currentCall.CallId != e.Call.CallId)
-            {
-                // Bereits im Gespräch: zweiten Anruf abweisen (Anklopfen/Makeln gibt es noch nicht)
-                Try(() => _engine.Hangup(e.Call.CallId));
-                var busyNumber = FormatUri(e.Call.RemoteUri);
-                AddHistory(CallDirection.Missed, busyNumber, LookupName(busyNumber) ?? e.Call.RemoteName, 0, e.Call.AccountId);
-                return;
-            }
-
-            if (_currentCall is null)
-            {
-                _currentCall = e.Call;
-                _currentNumber = FormatUri(e.Call.RemoteUri);
-                // Eigener Telefonbucheintrag geht vor dem Namen, den die Gegenseite mitschickt
-                _currentName = LookupName(_currentNumber) ?? e.Call.RemoteName;
-                IncomingCaller = _currentName ?? _currentNumber;
-                BeginCall(title: IncomingCaller, subtitle: _currentName is null ? "" : _currentNumber);
-            }
-        }
-
-        if (_currentCall?.CallId != e.Call.CallId) return;
-
-        if (e.State == CallState.Connected && _connectedAt is null)
-        {
-            _connectedAt = DateTimeOffset.Now;
-            _callTimer.Start();
-        }
-
-        // Name der Gegenstelle ist bei ausgehenden Anrufen erst nach dem Abheben bekannt
-        if (!e.Call.Incoming && _currentName is null && e.Call.RemoteName is { Length: > 0 } name && CallTitle != name)
-        {
-            _currentName = name;
-            CallSubtitle = _currentNumber;
-            CallTitle = name;
-            CallInitials = Initials(name);
-        }
-
-        CallState = e.State;
-        UpdateCallStatus();
-
-        if (e.State != CallState.Ended) return;
-
-        _callTimer.Stop();
-        var seconds = _connectedAt is { } since ? (int)(DateTimeOffset.Now - since).TotalSeconds : 0;
-        var direction = !e.Call.Incoming ? CallDirection.Outgoing
-                      : _connectedAt is not null || _rejected ? CallDirection.Incoming
-                      : CallDirection.Missed;
-        AddHistory(direction, _currentNumber, _currentName, seconds, e.Call.AccountId);
-        if (UsesBox(e.Call.AccountId))
-        {
-            // Die Box trägt das Gespräch erst nach dem Ende ein – kurz danach neu laden
-            _ = Task.Delay(3000).ContinueWith(_ => Dispatcher.UIThread.Post(() => _ = SyncFritzBoxAsync(force: true)));
-        }
-        _currentName = null;
-
-        Status = e.Reason is null ? "" : $"Anruf beendet: {e.Reason}";
-        _currentCall = null;
-        _connectedAt = null;
-        if (IsMuted)
-        {
-            IsMuted = false;
-            Try(() => _engine.SetMute(false));
-        }
-        if (!e.Call.Incoming) Destination = "";
     }
 }

@@ -11,19 +11,19 @@
   <!-- Am Hintergrund lässt sich das Fenster mit der Maus verschieben -->
   <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="16,14" Background="Transparent" PointerPressed="OnDragStart">
     <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource AccentSoftBrush}">
-      <TextBlock Text="{Binding CallInitials}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+      <TextBlock Text="{Binding RingingInitials}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                  HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
     <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-      <TextBlock Text="{Binding IncomingCaller}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-      <TextBlock Classes="muted" Text="Eingehender Anruf" />
+      <TextBlock Text="{Binding RingingCaller}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+      <TextBlock Classes="muted" Text="{Binding RingingLine}" TextTrimming="CharacterEllipsis" />
     </StackPanel>
     <Button Grid.Column="2" Classes="round hangup" Width="44" Height="44" CornerRadius="22" Margin="0,0,10,0"
-            Command="{Binding HangupCommand}" AutomationProperties.Name="Ablehnen" ToolTip.Tip="Ablehnen">
+            Command="{Binding RejectRingingCommand}" AutomationProperties.Name="Ablehnen" ToolTip.Tip="Ablehnen">
       <PathIcon Data="{StaticResource IconHangup}" Width="20" Height="20" />
     </Button>
     <Button Grid.Column="3" Classes="round call" Width="44" Height="44" CornerRadius="22"
-            Command="{Binding AnswerCommand}" AutomationProperties.Name="Annehmen" ToolTip.Tip="Annehmen">
+            Command="{Binding AnswerRingingCommand}" AutomationProperties.Name="Annehmen" ToolTip.Tip="Annehmen">
       <PathIcon Data="{StaticResource IconPhone}" Width="20" Height="20" />
     </Button>
   </Grid>

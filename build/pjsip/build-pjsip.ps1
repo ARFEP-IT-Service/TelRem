@@ -65,6 +65,10 @@ if (-not $swig) {
 }
 Write-Host "SWIG: $swig"
 
+# Der Compiler soll keine Pfade dieses Rechners in die DLL schreiben (__FILE__ in Meldungen von PJSIP):
+# alles bis einschließlich native\ wird abgeschnitten. Gilt für MSBuild und den cl-Aufruf weiter unten.
+$env:CL = "/d1trimfile:$Native\"
+
 # ---------------------------------------------------------------- PJSIP-Bibliotheken
 Step "Baue PJSIP-Bibliotheken (Release-Static|$Platform)"
 $target = if ($Clean) { "libpjproject:Rebuild;pjsua2_lib:Rebuild" } else { "libpjproject;pjsua2_lib" }

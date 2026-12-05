@@ -6,7 +6,9 @@ public enum RegistrationState { Unregistered, Registering, Registered, Failed }
 
 public enum CallState { Idle, Calling, Ringing, Incoming, Connected, OnHold, Ended }
 
-public sealed record CallInfo(int CallId, Guid AccountId, string RemoteUri, string? RemoteName, bool Incoming);
+/// <param name="CalledNumber">Bei eingehenden Anrufen: die gewählte Rufnummer, falls die Anlage sie mitteilt
+/// und sie mehr aussagt als der eigene Kontoname (ein Konto kann auf mehrere Nummern hören).</param>
+public sealed record CallInfo(int CallId, Guid AccountId, string RemoteUri, string? RemoteName, bool Incoming, string? CalledNumber = null);
 
 /// <summary>Audiogerät, wie es die Engine meldet. Der Name dient als stabiler Schlüssel für die Einstellungen.</summary>
 public sealed record AudioDevice(string Name, bool IsInput, bool IsOutput);
@@ -41,6 +43,12 @@ public interface ISipEngine : IDisposable
     /// <summary>Nicht stören: eingehende Anrufe sofort mit "besetzt" abweisen, ohne zu klingeln.</summary>
     bool DoNotDisturb { get; set; }
 
+    /// <summary>Nicht stören gilt nur für externe Anrufer; interne (siehe <see cref="InternalMaxDigits"/>) klingeln weiter.</summary>
+    bool DndExternalOnly { get; set; }
+
+    /// <summary>Bis zu so vielen Ziffern gilt eine Anrufernummer als intern.</summary>
+    int InternalMaxDigits { get; set; }
+
     /// <summary>Ein Anruf wurde wegen <see cref="DoNotDisturb"/> abgewiesen (für die Anrufliste).</summary>
     event EventHandler<CallInfo>? IncomingRejected;
 
@@ -56,6 +64,12 @@ public interface ISipEngine : IDisposable
 
     /// <summary>Übergibt das Gespräch ohne Rückfrage an <paramref name="destination"/> (Blind Transfer).</summary>
     void Transfer(int callId, string destination);
+
+    /// <summary>Verbindet die Gegenstellen zweier eigener Gespräche miteinander (Übergabe nach Rückfrage).</summary>
+    void TransferToCall(int callId, int targetCallId);
+
+    /// <summary>Vor <see cref="Start"/> setzen: auch den vollständigen SIP-Verkehr protokollieren (nur zur Fehlersuche).</summary>
+    bool VerboseLog { get; set; }
 
     IReadOnlyList<AudioDevice> GetAudioDevices();
 

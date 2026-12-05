@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using TelRem.Client.Services;
 
 namespace TelRem.Client.Views;
 
@@ -11,6 +12,9 @@ namespace TelRem.Client.Views;
 public class CornerPopup : Window
 {
     private const int MarginRight = 24, MarginBottom = 48;
+
+    /// <summary>Zusätzlicher Abstand nach oben, wenn darunter schon ein anderes kleines Fenster steht.</summary>
+    public int StackOffset { get; set; }
 
     /// <summary>Vom Benutzer gewählte Position, mit der das Fenster statt unten rechts öffnen soll.</summary>
     protected PixelPoint? StartPosition { get; set; }
@@ -52,13 +56,17 @@ public class CornerPopup : Window
     private (PixelRect Area, PixelSize Size)? Metrics()
     {
         var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
-        return screen is null ? null : (screen.WorkingArea, PixelSize.FromSize(ClientSize, screen.Scaling));
+        if (screen is null) return null;
+        var area = screen.WorkingArea;
+        // Stiller Testmodus: dieselbe Anordnung, nur weit außerhalb des sichtbaren Bildschirms
+        if (AppPaths.Quiet) area = new PixelRect(area.X - AppPaths.QuietOffset, area.Y, area.Width, area.Height);
+        return (area, PixelSize.FromSize(ClientSize, screen.Scaling));
     }
 
     private void PlaceBottomRight()
     {
         if (Metrics() is not var (area, size)) return;
-        Position = new PixelPoint(area.Right - size.Width - MarginRight, area.Bottom - size.Height - MarginBottom);
+        Position = new PixelPoint(area.Right - size.Width - MarginRight, area.Bottom - size.Height - MarginBottom - StackOffset);
     }
 
     private void KeepOnScreen()

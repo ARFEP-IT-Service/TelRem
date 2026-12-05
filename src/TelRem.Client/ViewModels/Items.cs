@@ -67,6 +67,7 @@ public sealed class HistoryItem(CallRecord record, bool showAccount = false)
             if (Record.DurationSeconds > 0) text += $" · {FormatDuration(Record.DurationSeconds)}";
             // Bei Einträgen mit Namen die Nummer dazuschreiben
             if (!string.IsNullOrWhiteSpace(Record.Name)) text = $"{Record.Number} · {text}";
+            if (!IsOutgoing && !string.IsNullOrWhiteSpace(Record.CalledNumber)) text += $" · an {Record.CalledNumber}";
             return showAccount && !string.IsNullOrWhiteSpace(Record.AccountLabel) ? $"{text} · {Record.AccountLabel}" : text;
         }
     }
